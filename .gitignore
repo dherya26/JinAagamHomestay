@@ -1,0 +1,11 @@
+# Dependencies and generated output
+node_modules/
+dist/
+
+# Local environment secrets
+.env
+
+# Editor and operating-system files
+.DS_Store
+Thumbs.db
+.claude/
