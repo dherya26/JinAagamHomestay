@@ -28,8 +28,8 @@ export default function UjjainProperty() {
     bathrooms: 2,
     maxGuests: 5,
     area: '1200 sqft',
-    checkInTime: '2:00 PM',
-    checkOutTime: '11:00 AM',
+    checkInTime: '11:00 AM',
+    checkOutTime: '9:00 AM',
     facilities: [
       'WiFi - High Speed',
       'Air-Conditioned (Inverter)',
@@ -61,7 +61,7 @@ export default function UjjainProperty() {
       'Guests must respect quiet hours (10 PM - 8 AM)',
       'Pets allowed with prior permission',
       'Events/parties need host approval',
-      'Checkout by 11 AM sharp'
+      'Checkout by 9 AM sharp'
     ]
   };
 

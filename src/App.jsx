@@ -23,6 +23,7 @@ import {
   SAMPLE_TESTIMONIALS,
 } from './app/constants';
 import { APP_STYLES } from './app/appStyles';
+import GuestAssistant from './app/chatbot/GuestAssistant';
 
 // Filenames are the only description these photos carry, so map them to something
 // a screen reader (and an image search crawler) can actually use.
@@ -2266,7 +2267,7 @@ export default function App() {
                   <span className="royal-sheen" aria-hidden="true" />
                   <div className="royal-crest"><Crown size={19} /></div>
                   <p className="reserve-aside-eyebrow">JinAagam HomeStay</p>
-                  <h3 className="reserve-aside-title">Ground floor 2 BHK, moments from Mahakal Temple</h3>
+                  <h3 className="reserve-aside-title">Ground floor 2 BHK, near Mahakal Temple</h3>
 
                   <div className="reserve-callout">
                     <span className="reserve-callout-label">How it works</span>
@@ -2536,6 +2537,10 @@ export default function App() {
           ↑
         </button>
       )}
+
+      {/* The digital host at the entrance — always available, on every screen. */}
+      <GuestAssistant />
+
 
       {isBookingOpen && (
         <div className="booking-layer" onClick={() => setIsBookingOpen(false)}>
