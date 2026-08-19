@@ -27,6 +27,7 @@ Address: 176, Laxmi Nagar Colony, Teen Imali Chowk, Maxi Rd, Near Jain Mandir, U
 Host phone: 8770367118 · Email: jinaagamhomestay@gmail.com
 The whole home is a 2 BHK: 2 bedrooms, 3 bathrooms, 3 beds, 1 sofa-cum-bed, extra mattresses on request,
 living area, kitchen, terrace, parking, air conditioning, high-speed Wi-Fi, power backup (inverter).
+Parking is free and has room for a car or even a Traveller.
 It is a ground-floor home in a quiet residential colony. There is no pool and no lift.
 
 CHECK-IN / CHECK-OUT

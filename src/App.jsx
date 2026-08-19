@@ -1619,8 +1619,8 @@ export default function App() {
                 src="/Jinaagam_Haal.JPG"
                 alt="Living hall of JinAagam HomeStay, a 2 BHK homestay near Mahakaleshwar Temple in Ujjain"
                 className="hero-grid-photo hero-exterior-photo"
-                width="1920"
-                height="1441"
+                width="1441"
+                height="1920"
                 fetchpriority="high"
                 decoding="async"
               />

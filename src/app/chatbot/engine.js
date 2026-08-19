@@ -59,7 +59,12 @@ export function detectLanguage(text, previous = 'en') {
   const raw = String(text || '');
   if (DEVANAGARI.test(raw)) return 'hi';
 
-  const words = normalize(raw).split(' ').filter(Boolean);
+  // Trailing punctuation must come off, or the only Hindi word in
+  // "tempo traveller ki parking hai?" reads as "hai?" and is missed.
+  const words = normalize(raw)
+    .split(' ')
+    .map((w) => w.replace(/[?.,'-]+$/, ''))
+    .filter(Boolean);
   if (!words.length) return previous;
 
   const hits = words.filter((w) => HINGLISH_MARKERS.includes(w)).length;
@@ -171,9 +176,9 @@ const INTENTS = [
   {
     id: 'parking',
     cat: 'stay',
-    patterns: [/parking/, /\bcar\b/, /vehicle/, /gaadi|gadi/, /scooter|bike/],
-    en: `Yes, free parking is available at the property for your car or two-wheeler.`,
-    hi: `Ji haan, property par free parking hai — car ho ya two-wheeler, dono ke liye jagah hai.`,
+    patterns: [/parking/, /\bcar\b/, /vehicle/, /gaadi|gadi/, /scooter|bike/, /travell?er|tempo|\bvan\b/, /park (kar|karna|karein|karu)/],
+    en: `Yes, free parking is available at the property — there's room for a car or even a Traveller 🚐`,
+    hi: `Ji haan, property par free parking hai — car ho ya Traveller, dono ke liye jagah hai 🚐`,
     chips: ['How far is Mahakal Temple?', 'What amenities are available?'],
   },
   {
@@ -432,7 +437,7 @@ const INTENTS = [
     id: 'address',
     cat: 'contact',
     weight: 1.2,
-    patterns: [/address|pata\b/, /where (is|are) (the )?(you|it|homestay|property|jinaagam)/, /location/, /how (do i|to) reach/, /directions?|map/, /kahan (hai|par|sthit)/],
+    patterns: [/address|pata\b/, /where (is|are) (the )?(you|it|homestay|property|jinaagam)/, /location/, /how (do i|to) reach/, /directions?|map/, /kahan (hai|par\b|sthit)/],
     en: `JinAagam Homestay 📍\n${JINAAGAM.address}\nWe're in a calm residential colony, minutes from Mahakal.`,
     hi: `JinAagam Homestay 📍\n${JINAAGAM.address}\nEk shaant residential colony me, Mahakal se sirf kuch minute door.`,
     actions: [MAP, CALL],
@@ -715,7 +720,7 @@ const INTENT_TERMS = {
   bathrooms: ['bathroom', 'bathrooms', 'washroom', 'toilet'],
   mattress: ['mattress', 'mattresses', 'gadda', 'gadde'],
   amenities: ['amenities', 'facilities', 'facility', 'suvidha'],
-  parking: ['parking', 'vehicle', 'gaadi', 'scooter'],
+  parking: ['parking', 'vehicle', 'gaadi', 'scooter', 'traveller', 'tempo'],
   'ac-temp': ['temperature', 'degree'],
   ac: ['conditioning', 'conditioner', 'cooling'],
   kitchen: ['kitchen', 'cooking', 'rasoi', 'induction', 'refrigerator', 'utensils'],
