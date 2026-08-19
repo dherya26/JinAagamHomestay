@@ -119,10 +119,8 @@ export default function App() {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingJustSubmitted, setBookingJustSubmitted] = useState(false);
-  const [activeInfoTab, setActiveInfoTab] = useState('about-property');
   const [isHeaderCompact, setIsHeaderCompact] = useState(false);
   const [isHeaderSolid, setIsHeaderSolid] = useState(false);
-  const [showMobileInfoNav, setShowMobileInfoNav] = useState(false);
   const [showWhatsappFab, setShowWhatsappFab] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [showLoader, setShowLoader] = useState(true);
@@ -760,58 +758,6 @@ export default function App() {
     ];
   }, []);
 
-  const infoTabs = useMemo(() => {
-    return [
-      { id: 'about-property', label: 'Overview' },
-      { id: 'nearby', label: 'Spiritual Landmarks' },
-      { id: 'facilities', label: 'Included Amenities' },
-      { id: 'gallery', label: 'Gallery' },
-      { id: 'house-rules', label: 'Our House, Your Home' },
-      { id: 'legal-info', label: 'Important and legal info' },
-      { id: 'location', label: 'Location' },
-      { id: 'guest-reviews', label: `Guest reviews (${reviews.length})` },
-      { id: 'faq', label: 'FAQ' },
-      { id: 'booking', label: 'Booking' },
-    ];
-  }, [reviews.length]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') {
-      return undefined;
-    }
-
-    const sections = infoTabs
-      .map((tab) => ({ id: tab.id, node: document.getElementById(tab.id) }))
-      .filter((entry) => Boolean(entry.node));
-
-    if (sections.length === 0) {
-      return undefined;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-
-        if (visible.length > 0) {
-          setActiveInfoTab(visible[0].target.id);
-        }
-      },
-      {
-        root: null,
-        threshold: [0.2, 0.35, 0.5, 0.7],
-        rootMargin: '-100px 0px -45% 0px',
-      }
-    );
-
-    sections.forEach(({ node }) => {
-      if (node) observer.observe(node);
-    });
-
-    return () => observer.disconnect();
-  }, [infoTabs]);
-
   // One long-lived observer: tearing it down mid-scroll would strand elements that
   // have already passed the viewport, so it is created once and only fed new nodes.
   useEffect(() => {
@@ -1302,12 +1248,6 @@ export default function App() {
     }
   }
 
-  function handleInfoTabClick(sectionId) {
-    setActiveInfoTab(sectionId);
-    setShowMobileInfoNav(false);
-    scrollToSection(sectionId);
-  }
-
   async function toggleAvailability(dateIso, isAvailable) {
     if (!adminPassword) {
       setAdminStatusMessage('Enter admin password and verify first.');
@@ -1698,28 +1638,6 @@ export default function App() {
           </section>
 
         </div>
-
-        <section className="info-nav-shell" aria-label="Property information tabs">
-          <div className="info-nav-track">
-            <button className="info-nav-mobile-toggle" onClick={() => setShowMobileInfoNav((prev) => !prev)}>
-              <span />
-              <span />
-              <span />
-              Menu
-            </button>
-            <div className={`info-nav-list ${showMobileInfoNav ? 'is-open' : ''}`}>
-              {infoTabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  className={`info-nav-btn ${activeInfoTab === tab.id ? 'is-active' : ''}`}
-                  onClick={() => handleInfoTabClick(tab.id)}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
 
         <section id="about-property" className="section-shell" style={{ padding: '56px 24px 40px', background: '#ffffff' }}>
           <div className="section-inner">

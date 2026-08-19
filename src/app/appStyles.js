@@ -461,7 +461,6 @@ export const APP_STYLES = `
       transform: translateY(-1px);
     }
 
-
     .header-actions {
       display: flex;
       gap: 8px;
@@ -518,67 +517,6 @@ export const APP_STYLES = `
     .header-action-btn.ghost {
       background: rgba(255,255,255,0.9);
       color: var(--deep);
-    }
-
-    .info-nav-shell {
-      background: #fbf8f1;
-      border-top: 1px solid #e4d8c7;
-      border-bottom: 1px solid #e4d8c7;
-      position: relative;
-      z-index: 25;
-      backdrop-filter: blur(6px);
-    }
-
-    .info-nav-track {
-      width: min(1320px, 100%);
-      margin: 0 auto;
-      padding: 0 12px;
-      overflow-x: visible;
-      overflow-y: visible;
-    }
-
-    .info-nav-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
-      align-items: stretch;
-      gap: 6px;
-      width: 100%;
-      padding: 8px 0;
-    }
-
-    .info-nav-btn {
-      border: 0;
-      background: transparent;
-      color: #173d34;
-      min-height: 44px;
-      padding: 0 14px;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      position: relative;
-      white-space: normal;
-      line-height: 1.2;
-      text-align: center;
-      transition: color 0.18s ease;
-    }
-
-    .info-nav-btn:hover {
-      color: #163f32;
-    }
-
-    .info-nav-btn.is-active {
-      color: #0f2b22;
-    }
-
-    .info-nav-btn.is-active::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 3px;
-      border-radius: 2px;
-      background: linear-gradient(90deg, var(--accent-warm), var(--accent-gold));
     }
 
     .price-strip {
@@ -3642,7 +3580,6 @@ export const APP_STYLES = `
       .facility-grid { grid-template-columns: repeat(2, minmax(280px, 420px)); }
       .facilities-inner { width: 100%; }
       .policy-inner { width: 100%; }
-      .info-nav-btn { min-height: 56px; font-size: 16px; padding: 0 12px; }
       .about-layout { grid-template-columns: 1fr; }
       .policy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .house-rules-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -3694,8 +3631,6 @@ export const APP_STYLES = `
         padding: 0 11px;
         font-size: 13px;
       }
-
-      .info-nav-shell { position: relative; }
 
       .brand-name {
         font-size: 18px;
@@ -3752,21 +3687,6 @@ export const APP_STYLES = `
       .room-grid,
       .gallery-showcase-grid {
         grid-template-columns: 1fr;
-      }
-
-      .info-nav-track {
-        padding: 0 8px;
-      }
-
-      .info-nav-list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px;
-      }
-
-      .info-nav-btn {
-        min-height: 40px;
-        font-size: 14px;
-        padding: 0 8px;
       }
 
       .price-strip {
@@ -4631,26 +4551,6 @@ export const APP_STYLES = `
       transform: translateY(0);
     }
 
-    .info-nav-mobile-toggle {
-      display: none;
-      align-items: center;
-      gap: 8px;
-      border: 1px solid #e0d4c0;
-      border-radius: 10px;
-      background: #fff;
-      color: #173d34;
-      font-weight: 800;
-      padding: 10px 12px;
-      margin: 0 auto 8px;
-    }
-
-    .info-nav-mobile-toggle span {
-      width: 14px;
-      height: 2px;
-      background: currentColor;
-      display: block;
-    }
-
     .comparison-cell {
       transition: background 0.25s ease;
     }
@@ -5005,20 +4905,6 @@ export const APP_STYLES = `
 
     @media (max-width: 768px) {
       .hero-parallax-bg { background-attachment: scroll; }
-
-      .info-nav-mobile-toggle {
-        display: inline-flex;
-      }
-
-      .info-nav-list {
-        max-height: 0;
-        overflow: hidden;
-        transition: max-height 0.35s ease;
-      }
-
-      .info-nav-list.is-open {
-        max-height: 480px;
-      }
 
       .month-picker {
         grid-template-columns: 1fr;
@@ -6346,39 +6232,6 @@ export const APP_STYLES = `
     .hero-info-item svg { color: var(--lux-gold-deep); transition: transform 0.5s var(--lux-spring), color 0.4s var(--lux-ease); }
     .hero-info-item:hover { transform: translateY(-4px); background: rgba(200, 152, 74, 0.05); }
     .hero-info-item:hover svg { transform: scale(1.14) rotate(-4deg); color: var(--lux-gold); }
-
-    /* ── Sticky section nav ────────────────────────────────────────────── */
-    .info-nav-shell {
-      background: rgba(253, 250, 243, 0.86);
-      backdrop-filter: blur(16px) saturate(1.3);
-      -webkit-backdrop-filter: blur(16px) saturate(1.3);
-      border-bottom: 1px solid var(--lux-hair);
-      box-shadow: 0 12px 30px rgba(17, 35, 29, 0.05);
-    }
-
-    .info-nav-btn {
-      position: relative;
-      border-radius: 999px;
-      transition: color 0.3s var(--lux-ease), background 0.35s var(--lux-ease), transform 0.35s var(--lux-spring);
-    }
-    .info-nav-btn::after {
-      content: '';
-      position: absolute;
-      left: 16px;
-      right: 16px;
-      bottom: 4px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, var(--lux-gold), transparent);
-      transform: scaleX(0);
-      transition: transform 0.45s var(--lux-spring);
-    }
-    .info-nav-btn:hover { transform: translateY(-1px); }
-    .info-nav-btn:hover::after,
-    .info-nav-btn.is-active::after { transform: scaleX(1); }
-    .info-nav-btn.is-active {
-      background: linear-gradient(135deg, rgba(200, 152, 74, 0.14), rgba(200, 152, 74, 0.05));
-      color: var(--lux-gold-deep);
-    }
 
     /* ── Section furniture ─────────────────────────────────────────────── */
     /* Retire the leftover blue wave; a gold hairline reads far more premium. */
