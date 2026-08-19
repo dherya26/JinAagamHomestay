@@ -26,6 +26,7 @@ import { APP_STYLES } from './app/appStyles';
 
 export default function App() {
   const BOOKING_HOME_LABEL = 'JinAagam HomeStay 2BHK';
+  const HERO_HEADLINE_WORDS = ['Your', 'Home', 'in', 'the', 'City', 'of'];
   const EMAILJS_SERVICE_ID = 'YOUR_SERVICE_ID';
   const EMAILJS_OWNER_TEMPLATE_ID = 'OWNER_TEMPLATE_ID';
   const EMAILJS_GUEST_TEMPLATE_ID = 'GUEST_TEMPLATE_ID';
@@ -130,6 +131,73 @@ export default function App() {
   const amenityCardRefs = useRef([]);
   const nearbyCardRefs = useRef([]);
   const reviewCarouselRef = useRef(null);
+  const revealObserverRef = useRef(null);
+
+  function revealNode(node) {
+    if (node.hasAttribute('data-delay')) {
+      const delay = Number(node.getAttribute('data-delay') || 0);
+      node.style.transitionDelay = `${Math.max(0, delay)}ms`;
+    }
+    node.classList.add('is-visible');
+  }
+
+  // Tags anything not already wired for reveal, then hands it to the observer.
+  function scanForRevealTargets() {
+    if (typeof document === 'undefined') return;
+
+    // Section headings cascade label -> title -> subtitle.
+    const headingOrder = ['section-label', 'section-eyebrow', 'section-title', 'section-subtitle', 'section-sub'];
+    document
+      .querySelectorAll(
+        '.section-inner > .section-label, .section-inner > .section-eyebrow, .section-inner > .section-title, .section-inner > .section-subtitle, .section-inner > .section-sub'
+      )
+      .forEach((node) => {
+        if (node.hasAttribute('data-reveal')) return;
+        const order = headingOrder.findIndex((name) => node.classList.contains(name));
+        node.setAttribute('data-reveal', 'up');
+        node.style.setProperty('--lux-d', `${Math.max(0, order) * 110}ms`);
+      });
+
+    // Card grids that predate the reveal system get a staggered entrance too.
+    const staggerGroups = [
+      { selector: '.rules-category', direction: 'up' },
+      { selector: '.why-card', direction: 'up' },
+      { selector: '.travel-guide-card', direction: 'up' },
+      { selector: '.travel-tip-card', direction: 'up' },
+      { selector: '.rule-benefit-card', direction: 'up' },
+      { selector: '.policy-card', direction: 'up' },
+      { selector: '.contact-method-card', direction: 'up' },
+      { selector: '.hero-info-item', direction: 'up' },
+      { selector: '.overview-stat-card', direction: 'up' },
+      { selector: '.itinerary-step', direction: 'left' },
+    ];
+
+    staggerGroups.forEach(({ selector, direction }) => {
+      document.querySelectorAll(selector).forEach((node, index) => {
+        if (node.hasAttribute('data-reveal') || node.classList.contains('animate-on-scroll')) return;
+        // A card inside an already-revealing card would fade twice over; the outer one carries it.
+        if (node.parentElement && node.parentElement.closest('[data-reveal], .animate-on-scroll')) return;
+        node.setAttribute('data-reveal', direction);
+        node.style.setProperty('--lux-d', `${Math.min(index, 6) * 90}ms`);
+      });
+    });
+
+    const observer = revealObserverRef.current;
+    if (!observer) return;
+
+    document.querySelectorAll('.animate-on-scroll, [data-reveal]').forEach((node) => {
+      if (node.classList.contains('is-visible')) return;
+
+      // Already scrolled past: show it outright rather than waiting for an intersection
+      // that will never come.
+      if (node.getBoundingClientRect().bottom < 0) {
+        revealNode(node);
+        return;
+      }
+
+      observer.observe(node);
+    });
+  }
 
   function handleCardPointerMove(event) {
     if (typeof window === 'undefined') return;
@@ -744,30 +812,68 @@ export default function App() {
     return () => observer.disconnect();
   }, [infoTabs]);
 
+  // One long-lived observer: tearing it down mid-scroll would strand elements that
+  // have already passed the viewport, so it is created once and only fed new nodes.
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
-
-    const nodes = Array.from(document.querySelectorAll('.animate-on-scroll'));
-    if (nodes.length === 0) return undefined;
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
-          const delay = Number(entry.target.getAttribute('data-delay') || 0);
-          entry.target.style.transitionDelay = `${Math.max(0, delay)}ms`;
-          entry.target.classList.add('is-visible');
+          revealNode(entry.target);
           observer.unobserve(entry.target);
         });
       },
       {
-        threshold: 0.15,
+        threshold: 0.12,
+        rootMargin: '0px 0px -6% 0px',
       }
     );
 
-    nodes.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
-  }, [showAllAmenities, showAllGalleryPhotos]);
+    revealObserverRef.current = observer;
+    scanForRevealTargets();
+
+    return () => {
+      observer.disconnect();
+      revealObserverRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    scanForRevealTargets();
+  }, [showAllAmenities, showAllGalleryPhotos, reviews.length]);
+
+  // Content must never be left stranded at opacity 0 if an observer notification is missed,
+  // so a cheap scroll sweep reveals anything the viewport has already reached.
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+
+    let queued = false;
+
+    const sweep = () => {
+      queued = false;
+      document.querySelectorAll('[data-reveal]:not(.is-visible), .animate-on-scroll:not(.is-visible)').forEach((node) => {
+        if (node.getBoundingClientRect().top < window.innerHeight) {
+          revealNode(node);
+        }
+      });
+    };
+
+    const onScroll = () => {
+      if (queued) return;
+      queued = true;
+      window.requestAnimationFrame(sweep);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
 
   useEffect(() => {
     if (typeof window === 'undefined' || statsAnimated) return undefined;
@@ -1484,6 +1590,7 @@ export default function App() {
         </div>
       )}
       <div className="scroll-progress-bar" style={{ transform: `scaleX(${scrollProgress})` }} />
+      <div className="lux-grain" aria-hidden="true" />
 
       <main style={{ width: '100%', padding: '0 0 44px' }}>
         <div className="hero-wrapper">
@@ -1533,8 +1640,18 @@ export default function App() {
               <div className="hero-left-overlay" />
               <div className="hero-grid-content">
                 <p className="hero-grid-eyebrow hero-tag">WELCOME TO</p>
-                <h1 className="hero-h1">
-                  Your Home in the City of <span className="hero-accent">Mahakal</span>
+                <h1 className="hero-h1 lux-split">
+                  {HERO_HEADLINE_WORDS.map((word, index) => (
+                    <span className="lux-word" key={`${word}-${index}`} style={{ '--lux-w': `${950 + index * 85}ms` }}>
+                      {word}
+                    </span>
+                  ))}
+                  <span
+                    className="lux-word hero-accent"
+                    style={{ '--lux-w': `${950 + HERO_HEADLINE_WORDS.length * 85}ms` }}
+                  >
+                    Mahakal
+                  </span>
                 </h1>
                 <p className="hero-grid-subtitle hero-sub">
                   A peaceful, comfortable 2 BHK homestay in Ujjain, thoughtfully designed for families, pilgrims and travellers.
@@ -1564,6 +1681,10 @@ export default function App() {
                 <img src="/Jinaagam_kitchen.png" alt="JinAagam HomeStay kitchen" className="hero-grid-photo" />
                 <span className="hero-panel-label">Kitchen</span>
               </div>
+            </div>
+            <div className="lux-scroll-cue" aria-hidden="true">
+              Scroll
+              <i />
             </div>
           </section>
 
@@ -2381,17 +2502,18 @@ export default function App() {
           </div>
         </section>
 
-        <section id="contact" style={{ padding: '56px 24px', background: '#f7f1e8', borderTop: '1px solid #e4d8c7' }}>
-          <div style={{ width: 'min(1080px, 100%)', margin: '0 auto', textAlign: 'center' }}>
-            <h2 style={{ margin: '0 0 8px' }}>Have Questions? We are Here to Help!</h2>
-            <p style={{ margin: '0 0 18px', color: 'var(--muted)' }}>Choose your preferred way to reach us. We reply within 1 hour.</p>
+        <section id="contact" className="section-shell" style={{ padding: '72px 24px 62px', background: '#f7f1e8', borderTop: '1px solid #e4d8c7' }}>
+          <div className="section-inner" style={{ width: 'min(1080px, 100%)', margin: '0 auto', textAlign: 'center' }}>
+            <p className="section-label">Get In Touch</p>
+            <h2 className="section-title">Have Questions? We are Here to Help!</h2>
+            <p className="section-subtitle">Choose your preferred way to reach us. We reply within 1 hour.</p>
             <div className="contact-method-grid">
               <article className="contact-method-card email"><Mail size={50} /><h3>Email Us</h3><p><a href={`mailto:${OWNER_EMAIL}`}>{OWNER_EMAIL}</a></p><span>Usually within 2 hours</span></article>
               <article className="contact-method-card whatsapp featured"><MessageSquare size={50} /><h3>Chat on WhatsApp</h3><p><a href={`https://wa.me/${String(currentHome?.owner?.phone || OWNER_PHONE).replace(/\D/g, '')}`} target="_blank" rel="noreferrer">{currentHome?.owner?.phone || OWNER_PHONE}</a></p><span>Usually within 30 minutes</span><button className="cta" style={{ background: '#173d34', color: '#fff', marginTop: 8 }} onClick={() => openContactWhatsApp()}>Open WhatsApp</button></article>
               <article className="contact-method-card call"><Phone size={50} /><h3>Call Us Directly</h3><p><a href={`tel:${(currentHome?.owner?.phone || OWNER_PHONE).replace(/\s/g, '')}`}>{currentHome?.owner?.phone || OWNER_PHONE}</a></p><span>Available 8 AM - 10 PM</span></article>
             </div>
             <p style={{ margin: '16px 0 0', color: '#4f6778', fontWeight: 700 }}>
-              ðŸ“ Location: Ujjain, Madhya Pradesh, India. Near Mahakal Temple, close to Ujjain Railway Station.
+              📍 Location: Ujjain, Madhya Pradesh, India. Near Mahakal Temple, close to Ujjain Railway Station.
             </p>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
               <button className="cta" style={{ background: '#173d34', color: '#fff' }} onClick={() => openContactWhatsApp()}>
