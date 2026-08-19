@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Ban, Calendar, Check, CheckCheck, Clock, Droplets, House, Info, Mail, MapPin, MessageSquare, Monitor, Phone, Shield, ShieldCheck, Sparkles, Star, Utensils, Users, Wifi, Wind, X } from 'lucide-react';
+import { Ban, Calendar, Check, CheckCheck, Clock, Crown, Droplets, House, Info, Mail, MapPin, MessageSquare, Monitor, Phone, Shield, ShieldCheck, Sparkles, Star, Utensils, Users, Wifi, Wind, X } from 'lucide-react';
 import {
   AMENITIES,
   AMENITY_DETAILS,
@@ -64,7 +64,7 @@ export default function App() {
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
   const [activeGalleryIndex, setActiveGalleryIndex] = useState(0);
-  const [showAllGalleryPhotos, setShowAllGalleryPhotos] = useState(false);
+  const [showPhotoPage, setShowPhotoPage] = useState(false);
   const [showLogoPreview, setShowLogoPreview] = useState(false);
   const [showAllAmenities, setShowAllAmenities] = useState(false);
 
@@ -164,7 +164,7 @@ export default function App() {
       { selector: '.travel-tip-card', direction: 'up' },
       { selector: '.rule-benefit-card', direction: 'up' },
       { selector: '.policy-card', direction: 'up' },
-      { selector: '.contact-method-card', direction: 'up' },
+      { selector: '.contact-channel', direction: 'up' },
       { selector: '.hero-info-item', direction: 'up' },
       { selector: '.overview-stat-card', direction: 'up' },
       { selector: '.itinerary-step', direction: 'left' },
@@ -397,6 +397,29 @@ export default function App() {
   }, [showAdminPanel]);
 
   useEffect(() => {
+    if (!showPhotoPage) {
+      return undefined;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    // Escape steps back one layer at a time: lightbox first, then the photo page.
+    const handleKeyDown = (event) => {
+      if (event.key !== 'Escape') return;
+      if (showGallery) setShowGallery(false);
+      else setShowPhotoPage(false);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showGallery, showPhotoPage]);
+
+  useEffect(() => {
     if (typeof window === 'undefined') {
       return undefined;
     }
@@ -625,6 +648,8 @@ export default function App() {
   }
 
   const currentHome = useMemo(() => home || FALLBACK_HOME, [home]);
+  const ownerPhone = currentHome?.owner?.phone || OWNER_PHONE;
+  const ownerPhoneDigits = String(ownerPhone).replace(/\D/g, '');
   const galleryImages = useMemo(() => {
     return HOMESTAY_GALLERY_IMAGES.filter((item, index, arr) => arr.findIndex((x) => x.src === item.src) === index);
   }, []);
@@ -658,24 +683,24 @@ export default function App() {
     const bathroomPattern = /wash(room|area)/i;
     return galleryShowcaseImages.filter((item) => bathroomPattern.test(item.src));
   }, [galleryShowcaseImages]);
-  const visibleGalleryShowcaseImages = useMemo(() => {
-    if (showAllGalleryPhotos) return [...previewGalleryImages, ...hiddenGalleryImages];
-    return previewGalleryImages;
-  }, [hiddenGalleryImages, previewGalleryImages, showAllGalleryPhotos]);
+  // The reel keeps the curated set; the full photo page shows every room.
+  const allGalleryPhotos = useMemo(
+    () => [...previewGalleryImages, ...hiddenGalleryImages],
+    [hiddenGalleryImages, previewGalleryImages],
+  );
 
   // The gallery runs as two marquee rows that scroll right-to-left forever, so the
   // photos are dealt alternately into each row to keep both rows visually mixed.
   const galleryMarqueeRows = useMemo(() => {
     const top = [];
     const bottom = [];
-    visibleGalleryShowcaseImages.forEach((item, index) => {
+    previewGalleryImages.forEach((item, index) => {
       (index % 2 === 0 ? top : bottom).push(item);
     });
     return [top, bottom];
-  }, [visibleGalleryShowcaseImages]);
+  }, [previewGalleryImages]);
 
-  const remainingGalleryCount = hiddenGalleryImages.length;
-  const hasMoreGalleryPhotos = remainingGalleryCount > 0;
+  const totalGalleryCount = allGalleryPhotos.length;
 
   const openGalleryAt = (src) => {
     const galleryIdx = galleryImages.findIndex((g) => g.src === src);
@@ -802,7 +827,7 @@ export default function App() {
 
   useEffect(() => {
     scanForRevealTargets();
-  }, [showAllAmenities, showAllGalleryPhotos, reviews.length]);
+  }, [showAllAmenities, showPhotoPage, reviews.length]);
 
   // Content must never be left stranded at opacity 0 if an observer notification is missed,
   // so a cheap scroll sweep reveals anything the viewport has already reached.
@@ -1245,7 +1270,6 @@ export default function App() {
   }
 
   function openContactWhatsApp() {
-    const ownerPhoneDigits = String(currentHome?.owner?.phone || '').replace(/\D/g, '');
     if (!ownerPhoneDigits) {
       return;
     }
@@ -1968,7 +1992,7 @@ export default function App() {
           <div className="section-inner">
             <p className="section-label">Property Gallery</p>
             <h2 className="section-title">A Closer Look At JinAagam</h2>
-            <p className="section-subtitle">Every corner of the homestay, gliding past. Hover to pause, tap any photo to open it full screen.</p>
+            <p className="section-subtitle">Every corner of the homestay, gliding past. Hover to pause a row, or open the full gallery below.</p>
             <div className="gallery-marquee" aria-label="JinAagam HomeStay photo reel">
               {galleryMarqueeRows.map((row, rowIdx) => (
                 <div className="gallery-marquee-row" key={`gallery-marquee-row-${rowIdx}`}>
@@ -2003,16 +2027,17 @@ export default function App() {
                 </div>
               ))}
             </div>
-            {hasMoreGalleryPhotos && (
-              <div className="gallery-showcase-actions">
-                <button
-                  className="gallery-show-more-btn"
-                  onClick={() => setShowAllGalleryPhotos((value) => !value)}
-                >
-                  {showAllGalleryPhotos ? 'Show Fewer Photos' : `Show More Photos (${remainingGalleryCount} more)`}
-                </button>
-              </div>
-            )}
+            <div className="gallery-showcase-actions">
+              <button
+                className="gallery-see-all-btn"
+                type="button"
+                onClick={() => setShowPhotoPage(true)}
+              >
+                <Sparkles size={16} />
+                See All Photos
+                <span className="gallery-see-all-count">{totalGalleryCount}</span>
+              </button>
+            </div>
           </div>
         </section>
 
@@ -2192,23 +2217,11 @@ export default function App() {
           </div>
         </section>
 
-        <section id="booking" className="section-shell booking" style={{ padding: '74px 24px', background: 'var(--bg)' }}>
+        <section id="booking" className="section-shell booking" style={{ padding: '56px 24px 52px', background: 'var(--bg)' }}>
           <div className="section-inner booking-wrap">
             <p className="section-eyebrow">Reservation</p>
             <h2 className="section-title">Reserve Your Peaceful Escape</h2>
-            <p className="section-sub">Fill in your details. We confirm via Email &amp; WhatsApp within 1 hour.</p>
-
-            <div className="confirm-row">
-              <div className="confirm-pill pill-email">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M2 7l10 7 10-7" /></svg>
-                Email confirmation
-              </div>
-              <div className="confirm-or">+</div>
-              <div className="confirm-pill pill-wa">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" /></svg>
-                WhatsApp confirmation
-              </div>
-            </div>
+            <p className="section-sub">Everything on one screen — your details on the right, your stay taking shape on the left.</p>
 
             {(bookingFieldErrors.general || bookingError) && <p className="field-error-message" style={{ marginTop: 0 }}>{bookingFieldErrors.general || bookingError}</p>}
 
@@ -2240,155 +2253,115 @@ export default function App() {
                 </div>
               </div>
             ) : (
-              <div className="card booking-card-modern" style={{ marginTop: 18 }}>
-                <div className="card-header">
-                  <div className="ch-left">
-                    <div className="ch-icon">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" /><polyline points="9,22 9,12 15,12 15,22" /></svg>
-                    </div>
-                    <div>
-                      <div className="ch-text">JinAagam HomeStay</div>
-                      <div className="ch-sub">Ground floor 2 BHK · Near Mahakal Temple</div>
-                    </div>
-                  </div>
-                  <div className="ch-badge">No payment required</div>
-                </div>
+              <div className="reserve-console">
+                <aside className="reserve-aside">
+                  <span className="royal-sheen" aria-hidden="true" />
+                  <div className="royal-crest"><Crown size={19} /></div>
+                  <p className="reserve-aside-eyebrow">JinAagam HomeStay</p>
+                  <h3 className="reserve-aside-title">Ground floor 2 BHK, moments from Mahakal Temple</h3>
 
-                <div className="form-body" id="formBody">
-                  <form onSubmit={handleBookingRequestSubmit} className="booking-form-grid">
-                    <div className="form-row">
-                      <div className={`booking-field ${bookingFieldErrors.name ? 'has-error' : ''}`} id="f-name">
+                  <div className="reserve-rate">
+                    <span className="reserve-rate-label">Indicative rate</span>
+                    <strong className="reserve-rate-value">
+                      {formatBookingCurrency(BOOKING_RATE_PER_PERSON)}
+                      <em>per person / day</em>
+                    </strong>
+                  </div>
+
+                  <dl className="reserve-summary">
+                    <div className="reserve-summary-row">
+                      <dt>Check-in</dt>
+                      <dd>{checkInDate ? formatDisplayDate(checkInDate) : '—'}</dd>
+                    </div>
+                    <div className="reserve-summary-row">
+                      <dt>Check-out</dt>
+                      <dd>{checkOutDate ? formatDisplayDate(checkOutDate) : '—'}</dd>
+                    </div>
+                    <div className="reserve-summary-row">
+                      <dt>Duration</dt>
+                      <dd>{bookingNights > 0 ? `${bookingNights} night${bookingNights > 1 ? 's' : ''}` : '—'}</dd>
+                    </div>
+                    <div className="reserve-summary-row">
+                      <dt>Guests</dt>
+                      <dd>{getBookingGuestCount() > 0 ? `${getBookingGuestCount()} guest${getBookingGuestCount() > 1 ? 's' : ''}` : '—'}</dd>
+                    </div>
+                  </dl>
+
+                  <div className="reserve-total">
+                    <span>Estimated total</span>
+                    <strong>{bookingNights > 0 ? formatBookingCurrency(getBookingTotal()) : '—'}</strong>
+                  </div>
+                  <p className="reserve-note">Indicative only &mdash; ask us for the direct-booking rate.</p>
+
+                  <ul className="royal-assurances">
+                    <li><Mail size={13} /> Email confirmation</li>
+                    <li><MessageSquare size={13} /> WhatsApp confirmation</li>
+                    <li><Clock size={13} /> Replied within 1 hour</li>
+                    <li><ShieldCheck size={13} /> No payment now &middot; 100% secure</li>
+                  </ul>
+                </aside>
+
+                <div className="reserve-form-panel">
+                  <form onSubmit={handleBookingRequestSubmit} className="reserve-form">
+                    <header className="reserve-form-head">
+                      <div>
+                        <p className="reserve-form-eyebrow">Guest details</p>
+                        <h3 className="reserve-form-title">Tell us who&apos;s coming</h3>
+                      </div>
+                      <span className="reserve-form-badge">No payment required</span>
+                    </header>
+
+                    <div className="reserve-grid">
+                      <div className={`booking-field span-6 ${bookingFieldErrors.name ? 'has-error' : ''}`} id="f-name">
                         <label htmlFor="name">Full name <span className="req">*</span></label>
                         <input id="name" type="text" placeholder="e.g. Rahul Sharma" value={bookingRequestData.name} onChange={(e) => handleBookingFieldChange('name', e.target.value)} className={`field ${bookingFieldErrors.name ? 'err' : ''}`} />
                         <div className="err-msg">{bookingFieldErrors.name || 'Please enter your full name'}</div>
                       </div>
-                      <div className={`booking-field ${bookingFieldErrors.phone ? 'has-error' : ''}`} id="f-phone">
+                      <div className={`booking-field span-6 ${bookingFieldErrors.phone ? 'has-error' : ''}`} id="f-phone">
                         <label htmlFor="phone">WhatsApp number <span className="req">*</span></label>
                         <input id="phone" type="tel" placeholder="+91 98765 43210" value={bookingRequestData.phone} onChange={(e) => handleBookingFieldChange('phone', e.target.value)} className={`field ${bookingFieldErrors.phone ? 'err' : ''}`} />
                         <div className="err-msg">{bookingFieldErrors.phone || 'Enter valid 10-digit number'}</div>
                       </div>
-                    </div>
 
-                    <div className="form-row">
-                      <div className={`booking-field ${bookingFieldErrors.email ? 'has-error' : ''}`} id="f-email">
+                      <div className={`booking-field span-6 ${bookingFieldErrors.email ? 'has-error' : ''}`} id="f-email">
                         <label htmlFor="email">Email address <span className="req">*</span></label>
                         <input id="email" type="email" placeholder="you@example.com" value={bookingRequestData.email} onChange={(e) => handleBookingFieldChange('email', e.target.value)} className={`field ${bookingFieldErrors.email ? 'err' : ''}`} />
                         <div className="err-msg">{bookingFieldErrors.email || 'Enter a valid email address'}</div>
                       </div>
-                      <div className="form-row" style={{ gap: 14 }}>
-                        <div className={`booking-field ${bookingFieldErrors.adults ? 'has-error' : ''}`} id="f-adults">
-                          <label htmlFor="adults">Adults <span className="req">*</span></label>
-                          <input id="adults" type="number" min="1" step="1" inputMode="numeric" pattern="[0-9]*" placeholder="1" value={bookingRequestData.adults} onChange={(e) => handleWholeNumberFieldChange('adults', e.target.value, 1)} onKeyDown={blockNonNumericInput} className={`field ${bookingFieldErrors.adults ? 'err' : ''}`} />
-                          <div className="err-msg">{bookingFieldErrors.adults || 'Enter at least 1 adult'}</div>
-                        </div>
-                        <div className={`booking-field ${bookingFieldErrors.children ? 'has-error' : ''}`} id="f-children">
-                          <label htmlFor="children">Children <span className="req">*</span></label>
-                          <input id="children" type="number" min="0" step="1" inputMode="numeric" pattern="[0-9]*" placeholder="0" value={bookingRequestData.children} onChange={(e) => handleWholeNumberFieldChange('children', e.target.value, 0)} onKeyDown={blockNonNumericInput} className={`field ${bookingFieldErrors.children ? 'err' : ''}`} />
-                          <div className="children-age-note">Children aged 4 years or less are counted.</div>
-                          <div className="err-msg">{bookingFieldErrors.children || 'Enter 0 or more children'}</div>
-                        </div>
+                      <div className={`booking-field span-3 ${bookingFieldErrors.adults ? 'has-error' : ''}`} id="f-adults">
+                        <label htmlFor="adults">Adults <span className="req">*</span></label>
+                        <input id="adults" type="number" min="1" step="1" inputMode="numeric" pattern="[0-9]*" placeholder="1" value={bookingRequestData.adults} onChange={(e) => handleWholeNumberFieldChange('adults', e.target.value, 1)} onKeyDown={blockNonNumericInput} className={`field ${bookingFieldErrors.adults ? 'err' : ''}`} />
+                        <div className="err-msg">{bookingFieldErrors.adults || 'Enter at least 1 adult'}</div>
                       </div>
-                    </div>
+                      <div className={`booking-field span-3 ${bookingFieldErrors.children ? 'has-error' : ''}`} id="f-children">
+                        <label htmlFor="children">Children <span className="req">*</span></label>
+                        <input id="children" type="number" min="0" step="1" inputMode="numeric" pattern="[0-9]*" placeholder="0" value={bookingRequestData.children} onChange={(e) => handleWholeNumberFieldChange('children', e.target.value, 0)} onKeyDown={blockNonNumericInput} className={`field ${bookingFieldErrors.children ? 'err' : ''}`} />
+                        <div className="children-age-note">Aged 4 or less are counted.</div>
+                        <div className="err-msg">{bookingFieldErrors.children || 'Enter 0 or more children'}</div>
+                      </div>
 
-                    <div className="divider">
-                      <div className="divider-line" />
-                      <div className="divider-text">Stay dates</div>
-                      <div className="divider-line" />
-                    </div>
-
-                    <div className="form-row">
-                      <div className={`booking-field ${bookingFieldErrors.checkInDate ? 'has-error' : ''}`} id="f-checkin">
+                      <div className={`booking-field span-6 ${bookingFieldErrors.checkInDate ? 'has-error' : ''}`} id="f-checkin">
                         <label htmlFor="checkin">Check-in <span className="req">*</span></label>
                         <input id="checkin" ref={checkInInputRef} type="date" value={checkInDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => handleManualCheckInChange(e.target.value)} className={`date-input ${bookingFieldErrors.checkInDate ? 'err' : ''}`} />
                         <div className="err-msg">{bookingFieldErrors.checkInDate || 'Select a check-in date'}</div>
                       </div>
-                      <div className={`booking-field ${bookingFieldErrors.checkOutDate || bookingFieldErrors.dates ? 'has-error' : ''}`} id="f-checkout">
+                      <div className={`booking-field span-6 ${bookingFieldErrors.checkOutDate || bookingFieldErrors.dates ? 'has-error' : ''}`} id="f-checkout">
                         <label htmlFor="checkout">Check-out <span className="req">*</span></label>
                         <input id="checkout" type="date" value={checkOutDate} min={checkInDate || new Date().toISOString().slice(0, 10)} onChange={(e) => handleManualCheckOutChange(e.target.value)} className={`date-input ${bookingFieldErrors.checkOutDate || bookingFieldErrors.dates ? 'err' : ''}`} />
                         <div className="err-msg">{bookingFieldErrors.checkOutDate || bookingFieldErrors.dates || 'Must be after check-in'}</div>
                       </div>
-                    </div>
 
-                    {(checkInDate && checkOutDate) && (
-                      <div className="stay-summary" id="stayBox">
-                        <div className="rate-summary-head">
-                          <div>
-                            <span>Indicative rate</span>
-                            <strong>INR {BOOKING_RATE_PER_PERSON.toLocaleString('en-IN')} / person / day</strong>
-                          </div>
-                          <span className="rate-summary-pill">Direct booking rates available</span>
-                        </div>
-                        <div className="ss-grid" id="ssGrid" style={{ display: 'grid' }}>
-                          <div className="ss-item">
-                            <div className="ss-item-label">Check-in</div>
-                            <div className="ss-item-val">{formatDisplayDate(checkInDate)}</div>
-                          </div>
-                          <div className="ss-item">
-                            <div className="ss-item-label">Check-out</div>
-                            <div className="ss-item-val">{formatDisplayDate(checkOutDate)}</div>
-                          </div>
-                          <div className="ss-item">
-                            <div className="ss-item-label">Duration</div>
-                            <div className="ss-item-val">{bookingNights > 0 ? `${bookingNights} night${bookingNights > 1 ? 's' : ''}` : '—'}</div>
-                          </div>
-                          <div className="ss-item">
-                            <div className="ss-item-label">Adults</div>
-                            <div className="ss-item-val">{bookingRequestData.adults || '—'}</div>
-                          </div>
-                          <div className="ss-item">
-                            <div className="ss-item-label">Children</div>
-                            <div className="ss-item-val">{bookingRequestData.children || '—'}</div>
-                          </div>
-                          <div className="ss-item ss-total">
-                            <div className="ss-item-label">Total guests</div>
-                            <div className="ss-item-val">{getBookingGuestCount() > 0 ? `${getBookingGuestCount()} guest${getBookingGuestCount() > 1 ? 's' : ''}` : '—'}</div>
-                          </div>
-                          <div className="ss-item ss-total">
-                            <div className="ss-item-label">Estimated total</div>
-                            <div className="ss-item-val">{bookingNights > 0 ? formatBookingCurrency(getBookingTotal()) : '—'}</div>
-                          </div>
-                        </div>
-                        <p className="rate-disclaimer">Rates shown are indicative. Contact us for direct booking rate.</p>
-                      </div>
-                    )}
-
-                    <div className="divider">
-                      <div className="divider-line" />
-                      <div className="divider-text">You&apos;ll receive via</div>
-                      <div className="divider-line" />
-                    </div>
-
-                    <div className="notify-row">
-                      <div className="notify-chip active-email">
-                        <svg className="nc-dot dot-email" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="currentColor" /></svg>
-                        Email confirmation to your inbox
-                      </div>
-                      <div className="notify-chip active-wa">
-                        <svg className="nc-dot dot-wa" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="currentColor" /></svg>
-                        WhatsApp message to your number
-                      </div>
-                    </div>
-
-                    <div className="field form-row one" style={{ marginBottom: 20 }}>
-                      <div className={`booking-field ${bookingFieldErrors.message ? 'has-error' : ''}`}>
-                        <label htmlFor="msg">Message to host <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>(optional)</span></label>
-                        <textarea id="msg" rows="3" placeholder="Any special requests, arrival time, dietary needs..." value={bookingRequestData.message} onChange={(e) => handleBookingFieldChange('message', e.target.value)} className={`field ${bookingFieldErrors.message ? 'err' : ''}`} />
+                      <div className={`booking-field span-12 ${bookingFieldErrors.message ? 'has-error' : ''}`}>
+                        <label htmlFor="msg">Message to host <span className="opt">(optional)</span></label>
+                        <textarea id="msg" rows="2" placeholder="Any special requests, arrival time, dietary needs..." value={bookingRequestData.message} onChange={(e) => handleBookingFieldChange('message', e.target.value)} className={`field ${bookingFieldErrors.message ? 'err' : ''}`} />
                         <div className="err-msg">{bookingFieldErrors.message || ''}</div>
                       </div>
                     </div>
 
-                    <button className="submit-btn booking-submit-btn" type="submit" disabled={bookingSubmitting} id="submitBtn">
+                    <button className="submit-btn booking-submit-btn reserve-submit" type="submit" disabled={bookingSubmitting} id="submitBtn">
                       {bookingSubmitting ? 'Sending Request...' : 'Send Booking Request'}
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
                     </button>
-
-                    <div className="form-footer">
-                      <span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg> No payment now</span>
-                      <span>·</span>
-                      <span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M2 7l10 7 10-7" /></svg> Opens WhatsApp request instantly</span>
-                      <span>·</span>
-                      <span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg> 100% secure</span>
-                    </div>
                   </form>
                 </div>
               </div>
@@ -2449,32 +2422,70 @@ export default function App() {
           </div>
         </section>
 
-        <section id="contact" className="section-shell" style={{ padding: '72px 24px 62px', background: '#f7f1e8', borderTop: '1px solid #e4d8c7' }}>
-          <div className="section-inner" style={{ width: 'min(1080px, 100%)', margin: '0 auto', textAlign: 'center' }}>
+        <section id="contact" className="section-shell contact-section" style={{ padding: '58px 24px 56px', background: '#f7f1e8', borderTop: '1px solid #e4d8c7' }}>
+          <div className="section-inner contact-wrap">
             <p className="section-label">Get In Touch</p>
-            <h2 className="section-title">Have Questions? We are Here to Help!</h2>
-            <p className="section-subtitle">Choose your preferred way to reach us. We reply within 1 hour.</p>
-            <div className="contact-method-grid">
-              <article className="contact-method-card email"><Mail size={50} /><h3>Email Us</h3><p><a href={`mailto:${OWNER_EMAIL}`}>{OWNER_EMAIL}</a></p><span>Usually within 2 hours</span></article>
-              <article className="contact-method-card whatsapp featured"><MessageSquare size={50} /><h3>Chat on WhatsApp</h3><p><a href={`https://wa.me/${String(currentHome?.owner?.phone || OWNER_PHONE).replace(/\D/g, '')}`} target="_blank" rel="noreferrer">{currentHome?.owner?.phone || OWNER_PHONE}</a></p><span>Usually within 30 minutes</span><button className="cta" style={{ background: '#173d34', color: '#fff', marginTop: 8 }} onClick={() => openContactWhatsApp()}>Open WhatsApp</button></article>
-              <article className="contact-method-card call"><Phone size={50} /><h3>Call Us Directly</h3><p><a href={`tel:${(currentHome?.owner?.phone || OWNER_PHONE).replace(/\s/g, '')}`}>{currentHome?.owner?.phone || OWNER_PHONE}</a></p><span>Available 8 AM - 10 PM</span></article>
+            <h2 className="section-title">Have Questions? We Are Here To Help</h2>
+            <p className="section-subtitle">Pick whichever way suits you &mdash; a real person answers, usually within the hour.</p>
+
+            <div className="contact-console">
+              <div className="contact-channels">
+                <button type="button" className="contact-channel featured" onClick={openContactWhatsApp}>
+                  <span className="contact-medallion gold"><MessageSquare size={20} /></span>
+                  <span className="contact-channel-body">
+                    <span className="contact-channel-label">WhatsApp <em className="contact-channel-tag">Fastest</em></span>
+                    <span className="contact-channel-value">{ownerPhone}</span>
+                    <span className="contact-channel-meta">Usually replies within 30 minutes</span>
+                  </span>
+                  <span className="contact-channel-go" aria-hidden="true">&rarr;</span>
+                </button>
+
+                <a className="contact-channel" href={`tel:${ownerPhone.replace(/\s/g, '')}`}>
+                  <span className="contact-medallion"><Phone size={19} /></span>
+                  <span className="contact-channel-body">
+                    <span className="contact-channel-label">Call the host</span>
+                    <span className="contact-channel-value">{ownerPhone}</span>
+                    <span className="contact-channel-meta">Available 8 AM &ndash; 10 PM, every day</span>
+                  </span>
+                  <span className="contact-channel-go" aria-hidden="true">&rarr;</span>
+                </a>
+
+                <a className="contact-channel" href={`mailto:${OWNER_EMAIL}`}>
+                  <span className="contact-medallion"><Mail size={19} /></span>
+                  <span className="contact-channel-body">
+                    <span className="contact-channel-label">Email us</span>
+                    <span className="contact-channel-value">{OWNER_EMAIL}</span>
+                    <span className="contact-channel-meta">Detailed replies within 2 hours</span>
+                  </span>
+                  <span className="contact-channel-go" aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+
+              <aside className="contact-visit">
+                <span className="royal-sheen" aria-hidden="true" />
+                <div className="royal-crest"><MapPin size={19} /></div>
+                <p className="contact-visit-eyebrow">Where you&apos;ll stay</p>
+                <h3 className="contact-visit-title">{HOMESTAY_MAP_ADDRESS}</h3>
+                <p className="contact-visit-copy">
+                  A quiet lane minutes from Mahakal Temple, with Ujjain Railway Station a short drive away.
+                </p>
+
+                <div className="contact-visit-actions">
+                  <a className="contact-map-btn" href={HOMESTAY_MAP_URL} target="_blank" rel="noreferrer">
+                    <MapPin size={15} /> Open in Google Maps
+                  </a>
+                  <button type="button" className="contact-book-btn" onClick={() => scrollToSection('booking')}>
+                    Check dates &amp; book
+                  </button>
+                </div>
+
+                <ul className="royal-assurances">
+                  <li><ShieldCheck size={13} /> Your details stay private</li>
+                  <li><Ban size={13} /> No spam or promotional calls</li>
+                  <li><Clock size={13} /> A real host replies, never a bot</li>
+                </ul>
+              </aside>
             </div>
-            <p style={{ margin: '16px 0 0', color: '#4f6778', fontWeight: 700 }}>
-              📍 Location: Ujjain, Madhya Pradesh, India. Near Mahakal Temple, close to Ujjain Railway Station.
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
-              <button className="cta" style={{ background: '#173d34', color: '#fff' }} onClick={() => openContactWhatsApp()}>
-                WhatsApp Us
-              </button>
-              <button className="cta" style={{ background: '#fffdf8', border: '1px solid #a66f2f', color: '#173d34' }} onClick={() => scrollToSection('booking')}>
-                Go To Booking
-              </button>
-            </div>
-            <p style={{ margin: '14px 0 0', color: '#3a6440', fontWeight: 700, lineHeight: 1.6 }}>
-              ✔ Your information is completely safe<br />
-              ✔ We respect your privacy<br />
-              ✔ No spam or promotional calls
-            </p>
           </div>
         </section>
 
@@ -2881,6 +2892,61 @@ export default function App() {
         <div className="modal-layer" onClick={() => setShowLogoPreview(false)}>
           <div className="logo-preview-card" onClick={(event) => event.stopPropagation()}>
             <img src={LOGO_SRC} alt="JinAagam HomeStay Logo" />
+          </div>
+        </div>
+      )}
+
+      {showPhotoPage && (
+        <div className="photo-page-layer" role="dialog" aria-modal="true" aria-label="All JinAagam HomeStay photos">
+          <header className="photo-page-header">
+            <button
+              className="photo-page-back"
+              type="button"
+              onClick={() => setShowPhotoPage(false)}
+            >
+              <X size={18} />
+              <span>Back to site</span>
+            </button>
+            <div className="photo-page-heading">
+              <p className="photo-page-eyebrow">JinAagam HomeStay</p>
+              <h2 className="photo-page-title">All Photos</h2>
+            </div>
+            <span className="photo-page-count">{totalGalleryCount} photos</span>
+          </header>
+
+          <div className="photo-page-body">
+            <div className="photo-page-grid">
+              {allGalleryPhotos.map((item, idx) => (
+                <button
+                  key={`photo-page-${item.src}-${idx}`}
+                  className="photo-page-item"
+                  type="button"
+                  onClick={() => openGalleryAt(item.src)}
+                >
+                  <img
+                    src={item.src}
+                    alt={`JinAagam HomeStay photo ${idx + 1}`}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => { e.target.src = '/bedroom5.jpeg'; }}
+                  />
+                  <span className="gallery-item-overlay" aria-hidden="true">
+                    <span className="gallery-zoom-icon">🔍</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="photo-page-footer">
+              <p>Every room, hall and corner of the homestay — tap any photo to view it full screen.</p>
+              <button
+                className="gallery-see-all-btn"
+                type="button"
+                onClick={() => setShowPhotoPage(false)}
+              >
+                Back to site
+              </button>
+            </div>
           </div>
         </div>
       )}
