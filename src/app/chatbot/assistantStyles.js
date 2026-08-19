@@ -385,6 +385,12 @@ export const ASSISTANT_STYLES = `
     scrollbar-color: rgba(200, 152, 74, 0.45) transparent;
   }
 
+  /* The body is a column flex container, so its children would otherwise shrink
+     to fit instead of scrolling. Cards that set overflow:hidden lose the
+     automatic min-height that normally protects them, so the welcome card was
+     being squashed and cropping its own greeting on shorter screens. */
+  .jg-body > * { flex-shrink: 0; }
+
   .jg-body::-webkit-scrollbar { width: 6px; }
   .jg-body::-webkit-scrollbar-thumb {
     background: rgba(200, 152, 74, 0.4);

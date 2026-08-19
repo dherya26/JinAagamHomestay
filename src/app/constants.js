@@ -34,6 +34,7 @@ const HERO_IMAGES = [
 
 const HOMESTAY_GALLERY_IMAGES = [
   { src: '/Jinaagam_front.jpg' },
+  { src: '/Jinaagam_living_room.jpg' },
   { src: '/Jinaagam_Haal.JPG' },
   { src: '/Jinaagam_kitchen.jpg' },
   { src: '/bedroom5.jpeg' },

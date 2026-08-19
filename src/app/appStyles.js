@@ -4596,8 +4596,8 @@ export const APP_STYLES = `
       object-fit: cover;
     }
 
-    /* The hall photo is portrait; object-fit contain would letterbox it inside
-       the wide hero band, so it fills the frame and crops instead. */
+    /* The hero photo is landscape and the band is close to square on smaller
+       desktops, so it covers and crops at the sides rather than letterboxing. */
     .hero-exterior-photo {
       object-fit: cover;
       object-position: center 42%;

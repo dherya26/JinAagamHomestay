@@ -30,6 +30,7 @@ import GuestAssistant from './app/chatbot/GuestAssistant';
 const GALLERY_ALT_PATTERNS = [
   [/^\/?Jinaagam_front/i, 'Front entrance of JinAagam HomeStay in Ujjain'],
   [/^\/?Jinaagam_Haal/i, 'Spacious living hall at JinAagam HomeStay, Ujjain'],
+  [/^\/?Jinaagam_living_room/i, 'Warmly lit living room at JinAagam HomeStay, Ujjain'],
   [/^\/?Jinaagam_kitchen/i, 'Fully equipped kitchen at JinAagam HomeStay, Ujjain'],
   [/hall/i, 'Living hall of the 2 BHK homestay near Mahakaleshwar Temple, Ujjain'],
   [/bed/i, 'Clean air-conditioned bedroom at JinAagam HomeStay, Ujjain'],
@@ -1616,11 +1617,11 @@ export default function App() {
           <section id="overview" className="hero-photo-grid" aria-label="JinAagam HomeStay photo preview">
             <div className="hero-left-panel">
               <img
-                src="/Jinaagam_Haal.JPG"
-                alt="Living hall of JinAagam HomeStay, a 2 BHK homestay near Mahakaleshwar Temple in Ujjain"
+                src="/Jinaagam_living_room.jpg"
+                alt="Warmly lit living room of JinAagam HomeStay, a 2 BHK homestay near Mahakaleshwar Temple in Ujjain"
                 className="hero-grid-photo hero-exterior-photo"
-                width="1441"
-                height="1920"
+                width="1535"
+                height="1024"
                 fetchpriority="high"
                 decoding="async"
               />
