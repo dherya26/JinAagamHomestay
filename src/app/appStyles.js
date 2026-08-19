@@ -6659,6 +6659,121 @@ export const APP_STYLES = `
       .gallery-showcase-item:hover { transform: none; }
     }
 
+    /* ── Gallery marquee (two rows, right → left, endless) ──────────── */
+    .gallery-marquee {
+      position: relative;
+      margin-top: 30px;
+      display: grid;
+      gap: 18px;
+      overflow: hidden;
+    }
+
+    /* Soft fade so photos glide in and out instead of getting clipped. */
+    .gallery-marquee::before,
+    .gallery-marquee::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 120px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .gallery-marquee::before {
+      left: 0;
+      background: linear-gradient(90deg, #ffffff 0%, rgba(255, 255, 255, 0.86) 45%, rgba(255, 255, 255, 0) 100%);
+    }
+
+    .gallery-marquee::after {
+      right: 0;
+      background: linear-gradient(270deg, #ffffff 0%, rgba(255, 255, 255, 0.86) 45%, rgba(255, 255, 255, 0) 100%);
+    }
+
+    .gallery-marquee-row {
+      overflow: hidden;
+      width: 100%;
+    }
+
+    .gallery-marquee-track {
+      display: flex;
+      width: max-content;
+      animation: galleryMarquee 68s linear infinite;
+      will-change: transform;
+    }
+
+    /* Second row drifts slower and starts mid-cycle so the rows never line up. */
+    .gallery-marquee-row:nth-child(2) .gallery-marquee-track {
+      animation-duration: 92s;
+      animation-delay: -24s;
+    }
+
+    .gallery-marquee-row:hover .gallery-marquee-track,
+    .gallery-marquee-row:focus-within .gallery-marquee-track {
+      animation-play-state: paused;
+    }
+
+    @keyframes galleryMarquee {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+
+    .gallery-marquee-item {
+      position: relative;
+      flex: 0 0 auto;
+      /* Spacing lives on the item, not as a flex gap, so the 50% loop stays seamless. */
+      margin-right: 18px;
+      width: 320px;
+      height: 224px;
+      padding: 0;
+      border: 1px solid var(--gold-border);
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--soft);
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(22, 60, 49, 0.10);
+      transition: transform 0.45s var(--lux-spring), box-shadow 0.45s var(--lux-ease);
+    }
+
+    .gallery-marquee-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 1.1s var(--lux-ease), filter 0.6s var(--lux-ease);
+    }
+
+    .gallery-marquee-item:hover,
+    .gallery-marquee-item:focus-visible {
+      transform: translateY(-6px);
+      box-shadow: 0 18px 38px rgba(22, 60, 49, 0.20);
+    }
+
+    .gallery-marquee-item:hover img,
+    .gallery-marquee-item:focus-visible img {
+      transform: scale(1.08);
+      filter: saturate(1.06);
+    }
+
+    .gallery-marquee-item:hover .gallery-item-overlay,
+    .gallery-marquee-item:focus-visible .gallery-item-overlay {
+      opacity: 1;
+    }
+
+    @media (max-width: 900px) {
+      .gallery-marquee-item { width: 250px; height: 178px; margin-right: 14px; }
+      .gallery-marquee { gap: 14px; }
+      .gallery-marquee::before,
+      .gallery-marquee::after { width: 64px; }
+    }
+
+    @media (max-width: 560px) {
+      .gallery-marquee-item { width: 200px; height: 146px; margin-right: 12px; border-radius: 13px; }
+      .gallery-marquee { gap: 12px; }
+      .gallery-marquee::before,
+      .gallery-marquee::after { width: 40px; }
+    }
+
     /* ── Motion preferences ────────────────────────────────────────────── */
     @media (prefers-reduced-motion: reduce) {
       *,
@@ -6684,6 +6799,19 @@ export const APP_STYLES = `
 
       .hero-exterior-photo,
       .hero-left-panel > .hero-grid-photo { animation: none !important; transform: scale(1.02); }
+
+      /* No auto-scroll: the rows become plain swipeable strips. */
+      .gallery-marquee-track {
+        animation: none !important;
+        transform: none !important;
+      }
+
+      .gallery-marquee-row {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .gallery-marquee-item[aria-hidden='true'] { display: none; }
     }
 
   `;

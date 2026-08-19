@@ -658,16 +658,30 @@ export default function App() {
     const bathroomPattern = /wash(room|area)/i;
     return galleryShowcaseImages.filter((item) => bathroomPattern.test(item.src));
   }, [galleryShowcaseImages]);
-  const INITIAL_GALLERY_COUNT = 8;
-
   const visibleGalleryShowcaseImages = useMemo(() => {
     if (showAllGalleryPhotos) return [...previewGalleryImages, ...hiddenGalleryImages];
-    return previewGalleryImages.slice(0, INITIAL_GALLERY_COUNT);
+    return previewGalleryImages;
   }, [hiddenGalleryImages, previewGalleryImages, showAllGalleryPhotos]);
 
-  const totalGalleryCount = previewGalleryImages.length + hiddenGalleryImages.length;
-  const remainingGalleryCount = Math.max(0, totalGalleryCount - INITIAL_GALLERY_COUNT);
-  const hasMoreGalleryPhotos = totalGalleryCount > INITIAL_GALLERY_COUNT;
+  // The gallery runs as two marquee rows that scroll right-to-left forever, so the
+  // photos are dealt alternately into each row to keep both rows visually mixed.
+  const galleryMarqueeRows = useMemo(() => {
+    const top = [];
+    const bottom = [];
+    visibleGalleryShowcaseImages.forEach((item, index) => {
+      (index % 2 === 0 ? top : bottom).push(item);
+    });
+    return [top, bottom];
+  }, [visibleGalleryShowcaseImages]);
+
+  const remainingGalleryCount = hiddenGalleryImages.length;
+  const hasMoreGalleryPhotos = remainingGalleryCount > 0;
+
+  const openGalleryAt = (src) => {
+    const galleryIdx = galleryImages.findIndex((g) => g.src === src);
+    setActiveGalleryIndex(galleryIdx >= 0 ? galleryIdx : 0);
+    setShowGallery(true);
+  };
 
   const displayedTestimonials = useMemo(() => {
     const realReviews = (reviews || []).map((review, idx) => toDisplayReview(review, idx));
@@ -1954,24 +1968,39 @@ export default function App() {
           <div className="section-inner">
             <p className="section-label">Property Gallery</p>
             <h2 className="section-title">A Closer Look At JinAagam</h2>
-            <p className="section-subtitle">A curated preview first. Tap Show More to reveal all homestay photos.</p>
-            <div className="gallery-showcase-grid">
-              {visibleGalleryShowcaseImages.map((item, idx) => (
-                <button
-                  key={`${item.src}-${idx}`}
-                  className="gallery-showcase-item animate-on-scroll"
-                  data-delay={`${idx * 70}`}
-                  onClick={() => {
-                    const galleryIdx = galleryImages.findIndex(g => g.src === item.src);
-                    setActiveGalleryIndex(galleryIdx >= 0 ? galleryIdx : 0);
-                    setShowGallery(true);
-                  }}
-                >
-                  <img src={item.src} alt="JinAagam HomeStay photo" onError={(e) => { e.target.src = '/bedroom5.jpeg'; }} />
-                  <span className="gallery-item-overlay" aria-hidden="true">
-                    <span className="gallery-zoom-icon">🔍</span>
-                  </span>
-                </button>
+            <p className="section-subtitle">Every corner of the homestay, gliding past. Hover to pause, tap any photo to open it full screen.</p>
+            <div className="gallery-marquee" aria-label="JinAagam HomeStay photo reel">
+              {galleryMarqueeRows.map((row, rowIdx) => (
+                <div className="gallery-marquee-row" key={`gallery-marquee-row-${rowIdx}`}>
+                  <div className="gallery-marquee-track">
+                    {/* The row is rendered twice so the track can loop seamlessly. */}
+                    {[...row, ...row].map((item, idx) => {
+                      const isClone = idx >= row.length;
+                      return (
+                        <button
+                          key={`${item.src}-${idx}`}
+                          className="gallery-marquee-item"
+                          type="button"
+                          aria-hidden={isClone || undefined}
+                          tabIndex={isClone ? -1 : 0}
+                          onClick={() => openGalleryAt(item.src)}
+                        >
+                          <img
+                            src={item.src}
+                            alt={isClone ? '' : 'JinAagam HomeStay photo'}
+                            decoding="async"
+                            fetchpriority="low"
+                            draggable="false"
+                            onError={(e) => { e.target.src = '/bedroom5.jpeg'; }}
+                          />
+                          <span className="gallery-item-overlay" aria-hidden="true">
+                            <span className="gallery-zoom-icon">🔍</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               ))}
             </div>
             {hasMoreGalleryPhotos && (
