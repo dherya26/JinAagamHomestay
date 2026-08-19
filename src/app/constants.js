@@ -23,7 +23,7 @@ const FALLBACK_HOME = {
 const HERO_IMAGES = [
   { src: '/Jinaagam_front.jpg', fallback: 'linear-gradient(150deg, #eef2ef 0%, #d9e2da 44%, #f7faf6 100%)', heroFocus: 'center top' },
   { src: '/Jinaagam_Haal.JPG', fallback: 'linear-gradient(150deg, #ece2d6 0%, #dfd0bd 48%, #f8f2e8 100%)', heroFocus: 'center center' },
-  { src: '/Jinaagam_kitchen.png', fallback: 'linear-gradient(150deg, #f5e9df 0%, #edd4c7 48%, #fff8f2 100%)', heroFocus: 'center center' },
+  { src: '/Jinaagam_kitchen.jpg', fallback: 'linear-gradient(150deg, #f5e9df 0%, #edd4c7 48%, #fff8f2 100%)', heroFocus: 'center center' },
   { src: '/bedroom5.jpeg', fallback: 'linear-gradient(150deg, #ece3d7 0%, #ddd0bf 44%, #f8f3eb 100%)', heroFocus: 'center 45%' },
   { src: '/bed1.jpeg', fallback: 'linear-gradient(145deg, #f2ece0 0%, #e6dcc8 45%, #faf6ee 100%)', heroFocus: 'center 46%' },
   { src: '/hall2.jpeg', fallback: 'linear-gradient(150deg, #ece2d6 0%, #dfd0bd 48%, #f8f2e8 100%)', heroFocus: 'center 48%' },
@@ -35,7 +35,7 @@ const HERO_IMAGES = [
 const HOMESTAY_GALLERY_IMAGES = [
   { src: '/Jinaagam_front.jpg' },
   { src: '/Jinaagam_Haal.JPG' },
-  { src: '/Jinaagam_kitchen.png' },
+  { src: '/Jinaagam_kitchen.jpg' },
   { src: '/bedroom5.jpeg' },
   { src: '/bed1.jpeg' },
   { src: '/bed.jpeg' },

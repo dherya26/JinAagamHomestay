@@ -26,9 +26,64 @@ export const APP_STYLES = `
       --shadow-gold:  rgba(160, 105, 41, 0.18);
     }
 
-    html { scroll-behavior: smooth; }
-    * { box-sizing: border-box; font-family: 'Manrope', sans-serif; }
+    /* Baseline reset. The page used to pull the Tailwind CDN purely for its
+       preflight; this replaces it without shipping 400KB of unused framework. */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      border-width: 0;
+      border-style: solid;
+      margin: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+      -moz-tab-size: 4;
+      tab-size: 4;
+    }
+
+    body {
+      line-height: inherit;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    * { font-family: 'Manrope', sans-serif; }
+
+    h1, h2, h3, h4, h5, h6 { font-size: inherit; font-weight: inherit; }
     h1, h2, h3 { font-family: 'Fraunces', serif; letter-spacing: 0.3px; }
+
+    ul, ol { list-style: none; padding: 0; }
+
+    a { color: inherit; text-decoration: inherit; }
+
+    img, svg, video, canvas, iframe { display: block; vertical-align: middle; }
+    img, video { max-width: 100%; height: auto; }
+
+    button, input, optgroup, select, textarea {
+      font-family: inherit;
+      font-size: 100%;
+      font-weight: inherit;
+      line-height: inherit;
+      color: inherit;
+      padding: 0;
+    }
+
+    button, [type='button'], [type='submit'] {
+      -webkit-appearance: button;
+      background-color: transparent;
+      background-image: none;
+      cursor: pointer;
+    }
+
+    ::placeholder { opacity: 1; color: #9ca3af; }
+
+    table { border-collapse: collapse; border-color: inherit; text-indent: 0; }
+
+    [hidden] { display: none; }
 
     /* ── Premium keyframes ─────────────────────────────────────────────── */
     @keyframes revealUp {
@@ -4932,6 +4987,7 @@ export const APP_STYLES = `
       appearance: none;
       border: 0;
       background: transparent;
+      text-decoration: none;
       padding: 0;
       font-size: 14px;
       font-weight: 500;
@@ -6477,6 +6533,51 @@ export const APP_STYLES = `
       .photo-page-grid { column-count: 1; }
     }
 
+    /* -- Footer ---------------------------------------------------------- */
+    .site-footer-inner {
+      align-items: flex-start;
+      gap: 22px;
+    }
+
+    .footer-brand { max-width: 320px; }
+
+    .footer-name {
+      margin: 0;
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gold-light);
+    }
+
+    .footer-line {
+      margin: 5px 0 0;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: rgba(253, 245, 228, 0.58);
+    }
+
+    .footer-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      max-width: 430px;
+    }
+
+    .footer-nav a {
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(253, 245, 228, 0.78);
+      text-decoration: none;
+      transition: color 0.3s var(--lux-ease);
+    }
+
+    .footer-nav a:hover { color: var(--lux-gold-lite); }
+
+    @media (max-width: 760px) {
+      .site-footer-inner { flex-direction: column; align-items: flex-start; }
+      .footer-nav { max-width: none; }
+    }
+
     /* -- Contact console (channels + visit panel) ----------------------- */
     .contact-wrap {
       width: min(1120px, 100%);
@@ -6782,40 +6883,29 @@ export const APP_STYLES = `
       color: var(--white);
     }
 
-    .reserve-rate {
+    .reserve-callout {
       position: relative;
       display: grid;
-      gap: 3px;
+      gap: 5px;
       padding: 13px 15px;
       border-radius: 13px;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(236, 214, 166, 0.26);
     }
 
-    .reserve-rate-label {
+    .reserve-callout-label {
       font-size: 10px;
       font-weight: 800;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: rgba(251, 247, 239, 0.62);
-    }
-
-    .reserve-rate-value {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      font-family: 'Fraunces', Georgia, serif;
-      font-size: 24px;
-      font-weight: 700;
       color: var(--lux-gold-lite);
     }
 
-    .reserve-rate-value em {
-      font-family: 'Manrope', sans-serif;
-      font-style: normal;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: rgba(251, 247, 239, 0.58);
+    .reserve-callout-copy {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: rgba(251, 247, 239, 0.72);
     }
 
     .reserve-summary {
@@ -6849,41 +6939,6 @@ export const APP_STYLES = `
       font-weight: 800;
       color: var(--white);
       text-align: right;
-    }
-
-    .reserve-total {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 13px 15px;
-      border-radius: 13px;
-      background: linear-gradient(120deg, rgba(200, 152, 74, 0.24) 0%, rgba(200, 152, 74, 0.08) 100%);
-      border: 1px solid rgba(236, 214, 166, 0.45);
-    }
-
-    .reserve-total span {
-      font-size: 10.5px;
-      font-weight: 800;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: rgba(251, 247, 239, 0.78);
-    }
-
-    .reserve-total strong {
-      font-family: 'Fraunces', Georgia, serif;
-      font-size: 22px;
-      font-weight: 700;
-      color: var(--lux-gold-lite);
-    }
-
-    .reserve-note {
-      position: relative;
-      margin: -8px 0 0;
-      font-size: 11.5px;
-      line-height: 1.5;
-      color: rgba(251, 247, 239, 0.55);
     }
 
     .royal-assurances {

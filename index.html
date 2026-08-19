@@ -1,12 +1,121 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
+    <!--
+      SITE ORIGIN: https://jinaagam-homestay.vercel.app
+      When the custom domain is live, replace that origin in FOUR places:
+        1. this file (canonical, og:url, og:image, twitter:image, JSON-LD url/image)
+        2. public/robots.txt   (Sitemap: line)
+        3. public/sitemap.xml  (every <loc>)
+      Nothing else hard-codes the domain.
+    -->
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Homestay UI</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-    <script>emailjs.init("YOUR_PUBLIC_KEY")</script>
+
+    <title>JinAagam Homestay Ujjain | Near Mahakaleshwar Temple</title>
+    <meta
+      name="description"
+      content="Stay at JinAagam Homestay in Ujjain — a peaceful family-friendly 2 BHK homestay near Mahakaleshwar Temple, with home-cooked food, parking and comfortable amenities."
+    />
+    <link rel="canonical" href="https://jinaagam-homestay.vercel.app/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#163c31" />
+    <meta name="author" content="JinAagam HomeStay" />
+    <meta name="geo.region" content="IN-MP" />
+    <meta name="geo.placename" content="Ujjain, Madhya Pradesh" />
+
+    <link rel="icon" type="image/png" href="/LogoHome.png" />
+    <link rel="apple-touch-icon" href="/LogoHome.png" />
+
+    <!-- Open Graph (WhatsApp, Facebook, LinkedIn previews) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="JinAagam HomeStay" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:title" content="JinAagam Homestay Ujjain | Near Mahakaleshwar Temple" />
+    <meta
+      property="og:description"
+      content="A peaceful family-friendly 2 BHK homestay in Ujjain, minutes from Mahakaleshwar Temple — home-cooked food, free parking, WiFi and clean, comfortable rooms."
+    />
+    <meta property="og:url" content="https://jinaagam-homestay.vercel.app/" />
+    <meta property="og:image" content="https://jinaagam-homestay.vercel.app/Jinaagam_Haal.JPG" />
+    <meta property="og:image:width" content="1920" />
+    <meta property="og:image:height" content="1441" />
+    <meta property="og:image:alt" content="The living hall at JinAagam HomeStay in Ujjain" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="JinAagam Homestay Ujjain | Near Mahakaleshwar Temple" />
+    <meta
+      name="twitter:description"
+      content="A peaceful family-friendly 2 BHK homestay in Ujjain, minutes from Mahakaleshwar Temple — home-cooked food, free parking, WiFi and clean, comfortable rooms."
+    />
+    <meta name="twitter:image" content="https://jinaagam-homestay.vercel.app/Jinaagam_Haal.JPG" />
+
+    <!-- The hero photo is the largest paint; fetch it alongside the HTML. -->
+    <link rel="preload" as="image" href="/Jinaagam_Haal.JPG" fetchpriority="high" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- Structured data: tells Google this is a real lodging business in Ujjain. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BedAndBreakfast",
+        "@id": "https://jinaagam-homestay.vercel.app/#homestay",
+        "name": "JinAagam HomeStay",
+        "description": "A peaceful family-friendly 2 BHK homestay in Ujjain, near Mahakaleshwar Temple, with home-cooked food, free parking and comfortable air-conditioned rooms.",
+        "url": "https://jinaagam-homestay.vercel.app/",
+        "image": [
+          "https://jinaagam-homestay.vercel.app/Jinaagam_Haal.JPG",
+          "https://jinaagam-homestay.vercel.app/Jinaagam_front.jpg",
+          "https://jinaagam-homestay.vercel.app/Jinaagam_kitchen.jpg"
+        ],
+        "telephone": "+91-87703-67118",
+        "email": "jinaagamhomestay@gmail.com",
+        "priceRange": "₹₹",
+        "currenciesAccepted": "INR",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Near Mahakal Temple",
+          "addressLocality": "Ujjain",
+          "addressRegion": "Madhya Pradesh",
+          "postalCode": "456001",
+          "addressCountry": "IN"
+        },
+        "geo": {
+          "@type": "GeoCoordinates",
+          "latitude": 23.1828,
+          "longitude": 75.7681
+        },
+        "numberOfRooms": 2,
+        "petsAllowed": false,
+        "smokingAllowed": false,
+        "checkinTime": "12:00",
+        "checkoutTime": "11:00",
+        "amenityFeature": [
+          { "@type": "LocationFeatureSpecification", "name": "Free WiFi", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "Free parking", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "Air conditioning", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "Kitchen", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "Private bathroom", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "24x7 water supply", "value": true }
+        ],
+        "nearbyAttractions": [
+          { "@type": "TouristAttraction", "name": "Mahakaleshwar Jyotirlinga Temple" },
+          { "@type": "TouristAttraction", "name": "Kaal Bhairav Temple" },
+          { "@type": "TouristAttraction", "name": "Shipra River" }
+        ]
+      }
+    </script>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <script>
+      // The SDK is deferred, so initialise once it has actually parsed.
+      window.addEventListener('DOMContentLoaded', function () {
+        if (window.emailjs) {
+          window.emailjs.init('YOUR_PUBLIC_KEY');
+        }
+      });
+    </script>
   </head>
   <body>
     <div id="root"></div>

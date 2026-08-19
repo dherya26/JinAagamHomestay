@@ -24,9 +24,27 @@ import {
 } from './app/constants';
 import { APP_STYLES } from './app/appStyles';
 
+// Filenames are the only description these photos carry, so map them to something
+// a screen reader (and an image search crawler) can actually use.
+const GALLERY_ALT_PATTERNS = [
+  [/^\/?Jinaagam_front/i, 'Front entrance of JinAagam HomeStay in Ujjain'],
+  [/^\/?Jinaagam_Haal/i, 'Spacious living hall at JinAagam HomeStay, Ujjain'],
+  [/^\/?Jinaagam_kitchen/i, 'Fully equipped kitchen at JinAagam HomeStay, Ujjain'],
+  [/hall/i, 'Living hall of the 2 BHK homestay near Mahakaleshwar Temple, Ujjain'],
+  [/bed/i, 'Clean air-conditioned bedroom at JinAagam HomeStay, Ujjain'],
+  [/kitchen/i, 'Guest kitchen at JinAagam HomeStay, Ujjain'],
+  [/porch/i, 'Porch and parking area at JinAagam HomeStay, Ujjain'],
+  [/wash(room|area)/i, 'Modern private bathroom at JinAagam HomeStay, Ujjain'],
+];
+
+function describeGalleryImage(src) {
+  const match = GALLERY_ALT_PATTERNS.find(([pattern]) => pattern.test(String(src || '')));
+  return match ? match[1] : 'Room at JinAagam HomeStay, a 2 BHK homestay in Ujjain';
+}
+
 export default function App() {
   const BOOKING_HOME_LABEL = 'JinAagam HomeStay 2BHK';
-  const HERO_HEADLINE_WORDS = ['Your', 'Home', 'in', 'the', 'City', 'of'];
+  const HERO_HEADLINE_WORDS = ['Your', 'Homestay', 'in', 'the', 'City', 'of'];
   const EMAILJS_SERVICE_ID = 'YOUR_SERVICE_ID';
   const EMAILJS_OWNER_TEMPLATE_ID = 'OWNER_TEMPLATE_ID';
   const EMAILJS_GUEST_TEMPLATE_ID = 'GUEST_TEMPLATE_ID';
@@ -36,7 +54,7 @@ export default function App() {
     { label: 'Home', target: 'overview' },
     { label: 'Stay', target: 'about-property' },
     { label: 'Amenities', target: 'facilities' },
-    { label: 'Experience Ujjain', target: 'location' },
+    { label: 'Experience Ujjain', target: 'nearby' },
     { label: 'Reviews', target: 'reviews' },
     { label: 'Location', target: 'location' },
     { label: 'Contact', target: 'contact' },
@@ -1063,16 +1081,6 @@ export default function App() {
     return template.replace(/\{(\w+)\}/g, (_, key) => String(vars[key] ?? ''));
   }
 
-  const BOOKING_RATE_PER_PERSON = 800;
-
-  function getBookingTotal(nights = bookingNights) {
-    return BOOKING_RATE_PER_PERSON * Math.max(0, getBookingGuestCount()) * Math.max(0, Number(nights) || 0);
-  }
-
-  function formatBookingCurrency(amount) {
-    return `INR ${Number(amount || 0).toLocaleString('en-IN')}`;
-  }
-
   function getBookingGuestCount() {
     const adults = Number(bookingRequestData.adults) || 0;
     const children = Number(bookingRequestData.children) || 0;
@@ -1133,7 +1141,6 @@ export default function App() {
       children: Number(bookingRequestData.children) || 0,
       guests: getBookingGuestCount(),
       nights: bookingNights,
-      total: formatBookingCurrency(getBookingTotal()),
       guest_phone: bookingRequestData.phone || 'Not provided',
     };
 
@@ -1150,9 +1157,6 @@ export default function App() {
       `Children: ${payload.children}`,
       `Total guests: ${totalGuests}`,
       `Nights: ${payload.nights}`,
-      `Indicative estimate: ${payload.total}`,
-      `Rate basis: INR ${BOOKING_RATE_PER_PERSON} per person per day`,
-      'Note: Rates shown are indicative. Contact us for direct booking rate.',
       `Phone: ${guestPhone}`,
     ].join('\n');
   }
@@ -1219,10 +1223,8 @@ export default function App() {
     const adults = Number(bookingRequestData.adults) || 1;
     const children = Number(bookingRequestData.children) || 0;
     const guests = adults + children;
-    const total = formatBookingCurrency(getBookingTotal());
     const phoneDigits = String(bookingRequestData.phone || '').replace(/\D/g, '');
     const summary = `${checkInDate} to ${checkOutDate} • ${bookingNights} night${bookingNights > 1 ? 's' : ''}`;
-    const rateNote = `Rate basis: INR ${BOOKING_RATE_PER_PERSON} per person per day. Rates shown are indicative. Contact us for direct booking rate.`;
 
     return {
       guest_name: String(bookingRequestData.name || '').trim(),
@@ -1235,9 +1237,6 @@ export default function App() {
       checkin: checkInDate,
       checkout: checkOutDate,
       nights: bookingNights,
-      total,
-      rateBasis: `INR ${BOOKING_RATE_PER_PERSON} per person per day`,
-      rateNote,
       message: String(bookingRequestData.message || '').trim() || 'No message',
       summary,
       to_email: String(bookingRequestData.email || '').trim(),
@@ -1251,8 +1250,6 @@ export default function App() {
         guests,
         guestCount: guests,
         nights: bookingNights,
-        total,
-        rateNote,
         phone: phoneDigits,
       }),
     };
@@ -1585,14 +1582,17 @@ export default function App() {
               </div>
               <nav className="header-nav" aria-label="Primary navigation">
                 {HEADER_NAV_ITEMS.map((item) => (
-                  <button
+                  <a
                     key={item.label}
-                    type="button"
+                    href={`#${item.target}`}
                     className="header-nav-link"
-                    onClick={() => scrollToSection(item.target)}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      scrollToSection(item.target);
+                    }}
                   >
                     {item.label}
-                  </button>
+                  </a>
                 ))}
               </nav>
               <div className="header-actions" style={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}>
@@ -1614,10 +1614,18 @@ export default function App() {
           </header>
           <section id="overview" className="hero-photo-grid" aria-label="JinAagam HomeStay photo preview">
             <div className="hero-left-panel">
-              <img src="/Jinaagam_Haal.JPG" alt="JinAagam HomeStay living room" className="hero-grid-photo hero-exterior-photo" />
+              <img
+                src="/Jinaagam_Haal.JPG"
+                alt="Living hall of JinAagam HomeStay, a 2 BHK homestay near Mahakaleshwar Temple in Ujjain"
+                className="hero-grid-photo hero-exterior-photo"
+                width="1920"
+                height="1441"
+                fetchpriority="high"
+                decoding="async"
+              />
               <div className="hero-left-overlay" />
               <div className="hero-grid-content">
-                <p className="hero-grid-eyebrow hero-tag">WELCOME TO</p>
+                <p className="hero-grid-eyebrow hero-tag">Welcome to JinAagam Homestay, Ujjain</p>
                 <h1 className="hero-h1 lux-split">
                   {HERO_HEADLINE_WORDS.map((word, index) => (
                     <span className="lux-word" key={`${word}-${index}`} style={{ '--lux-w': `${950 + index * 85}ms` }}>
@@ -1652,11 +1660,11 @@ export default function App() {
             </div>
             <div className="hero-right-panels" aria-hidden="true">
               <div className="hero-side-panel">
-                <img src="/Jinaagam_Haal.JPG" alt="JinAagam HomeStay living room" className="hero-grid-photo" />
+                <img src="/Jinaagam_Haal.JPG" alt="" className="hero-grid-photo" loading="lazy" decoding="async" />
                 <span className="hero-panel-label">Living room</span>
               </div>
               <div className="hero-side-panel">
-                <img src="/Jinaagam_kitchen.png" alt="JinAagam HomeStay kitchen" className="hero-grid-photo" />
+                <img src="/Jinaagam_kitchen.jpg" alt="" className="hero-grid-photo" loading="lazy" decoding="async" />
                 <span className="hero-panel-label">Kitchen</span>
               </div>
             </div>
@@ -1743,15 +1751,16 @@ export default function App() {
                 >
                   <img
                     src={NEARBY_MEDIA[spot]?.image || HERO_IMAGES[index % HERO_IMAGES.length].src}
-                    alt={spot}
+                    alt={`${spot} in Ujjain, close to JinAagam HomeStay`}
                     className="nearby-thumb"
                     loading="lazy"
+                    decoding="async"
                     onError={(event) => {
                       event.currentTarget.src = HERO_IMAGES[index % HERO_IMAGES.length].src;
                     }}
                   />
                   <div className="nearby-content">
-                    <span className="nearby-tag">{NEARBY_MEDIA[spot]?.emoji || 'ðŸ“'} {getNearbyCategory(spot)}</span>
+                    <span className="nearby-tag">{NEARBY_MEDIA[spot]?.emoji || '📍'} {getNearbyCategory(spot)}</span>
                     <p className="nearby-title">{spot}</p>
                     <p className="nearby-copy">{NEARBY_DETAILS[spot] || 'Popular nearby location for quick visits.'}</p>
                     <span className="nearby-link">Learn More</span>
@@ -2011,7 +2020,7 @@ export default function App() {
                         >
                           <img
                             src={item.src}
-                            alt={isClone ? '' : 'JinAagam HomeStay photo'}
+                            alt={isClone ? '' : describeGalleryImage(item.src)}
                             decoding="async"
                             fetchpriority="low"
                             draggable="false"
@@ -2241,7 +2250,6 @@ export default function App() {
                   <div className="sd-row"><span>Adults</span><strong>{bookingSuccessData.adults}</strong></div>
                   <div className="sd-row"><span>Children</span><strong>{bookingSuccessData.children}</strong></div>
                   <div className="sd-row"><span>Total guests</span><strong>{(bookingSuccessData.guestCount || bookingSuccessData.guests)} guest{(bookingSuccessData.guestCount || bookingSuccessData.guests) > 1 ? 's' : ''}</strong></div>
-                  <div className="sd-row"><span>Estimate</span><strong style={{ color: 'var(--teal)' }}>{bookingSuccessData.total}</strong></div>
                 </div>
                 <div className="success-actions booking-success-actions">
                   <button type="button" className="btn-wa booking-success-whatsapp" onClick={() => openBookingWhatsApp(bookingSuccessData)}>
@@ -2260,12 +2268,11 @@ export default function App() {
                   <p className="reserve-aside-eyebrow">JinAagam HomeStay</p>
                   <h3 className="reserve-aside-title">Ground floor 2 BHK, moments from Mahakal Temple</h3>
 
-                  <div className="reserve-rate">
-                    <span className="reserve-rate-label">Indicative rate</span>
-                    <strong className="reserve-rate-value">
-                      {formatBookingCurrency(BOOKING_RATE_PER_PERSON)}
-                      <em>per person / day</em>
-                    </strong>
+                  <div className="reserve-callout">
+                    <span className="reserve-callout-label">How it works</span>
+                    <p className="reserve-callout-copy">
+                      Send your dates and the host confirms availability with you directly on WhatsApp.
+                    </p>
                   </div>
 
                   <dl className="reserve-summary">
@@ -2286,12 +2293,6 @@ export default function App() {
                       <dd>{getBookingGuestCount() > 0 ? `${getBookingGuestCount()} guest${getBookingGuestCount() > 1 ? 's' : ''}` : '—'}</dd>
                     </div>
                   </dl>
-
-                  <div className="reserve-total">
-                    <span>Estimated total</span>
-                    <strong>{bookingNights > 0 ? formatBookingCurrency(getBookingTotal()) : '—'}</strong>
-                  </div>
-                  <p className="reserve-note">Indicative only &mdash; ask us for the direct-booking rate.</p>
 
                   <ul className="royal-assurances">
                     <li><Mail size={13} /> Email confirmation</li>
@@ -2336,7 +2337,7 @@ export default function App() {
                       <div className={`booking-field span-3 ${bookingFieldErrors.children ? 'has-error' : ''}`} id="f-children">
                         <label htmlFor="children">Children <span className="req">*</span></label>
                         <input id="children" type="number" min="0" step="1" inputMode="numeric" pattern="[0-9]*" placeholder="0" value={bookingRequestData.children} onChange={(e) => handleWholeNumberFieldChange('children', e.target.value, 0)} onKeyDown={blockNonNumericInput} className={`field ${bookingFieldErrors.children ? 'err' : ''}`} />
-                        <div className="children-age-note">Aged 4 or less are counted.</div>
+                        <div className="children-age-note">Charges apply from age 6 and above.</div>
                         <div className="err-msg">{bookingFieldErrors.children || 'Enter 0 or more children'}</div>
                       </div>
 
@@ -2379,7 +2380,7 @@ export default function App() {
               {displayedTestimonials.map((review, index) => (
                 <article className="review-card animate-on-scroll" data-delay={`${index * 100}`} key={`${review.name}-${index}`}>
                   <div className="review-top">
-                    <img src={`https://i.pravatar.cc/80?img=${index + 12}`} alt={review.name} className="review-avatar" />
+                    <img src={`https://i.pravatar.cc/80?img=${index + 12}`} alt="" className="review-avatar" width="40" height="40" loading="lazy" decoding="async" />
                     <div>
                       <p className="review-name">{review.name}</p>
                       <p className="review-meta">From {review.location || 'India'}</p>
@@ -2491,11 +2492,27 @@ export default function App() {
 
         <footer className="site-footer">
           <div className="site-footer-inner">
-            <p>JinAagam HomeStay, Ujjain</p>
+            <div className="footer-brand">
+              <p className="footer-name">JinAagam HomeStay, Ujjain</p>
+              <p className="footer-line">2 BHK family homestay near Mahakaleshwar Temple, Ujjain, Madhya Pradesh.</p>
+            </div>
+
+            <nav className="footer-nav" aria-label="Footer navigation">
+              <a href="#about-property" onClick={(event) => { event.preventDefault(); scrollToSection('about-property'); }}>The Stay</a>
+              <a href="#facilities" onClick={(event) => { event.preventDefault(); scrollToSection('facilities'); }}>Amenities</a>
+              <a href="#gallery" onClick={(event) => { event.preventDefault(); scrollToSection('gallery'); }}>Photos</a>
+              <a href="#nearby" onClick={(event) => { event.preventDefault(); scrollToSection('nearby'); }}>Nearby Temples</a>
+              <a href="#house-rules" onClick={(event) => { event.preventDefault(); scrollToSection('house-rules'); }}>House Rules</a>
+              <a href="#reviews" onClick={(event) => { event.preventDefault(); scrollToSection('reviews'); }}>Reviews</a>
+              <a href="#faq" onClick={(event) => { event.preventDefault(); scrollToSection('faq'); }}>FAQ</a>
+              <a href="#booking" onClick={(event) => { event.preventDefault(); scrollToSection('booking'); }}>Book Now</a>
+            </nav>
+
             <div className="footer-links">
               <a href={`mailto:${OWNER_EMAIL}`}>Email</a>
-              <a href="https://wa.me/918770367118" target="_blank" rel="noreferrer">WhatsApp</a>
-              <a href="tel:+918770367118">Call</a>
+              <a href={`https://wa.me/${ownerPhoneDigits}`} target="_blank" rel="noreferrer">WhatsApp</a>
+              <a href={`tel:${ownerPhone.replace(/\s/g, '')}`}>Call</a>
+              <a href={HOMESTAY_MAP_URL} target="_blank" rel="noreferrer">Map</a>
             </div>
           </div>
         </footer>
@@ -2925,7 +2942,7 @@ export default function App() {
                 >
                   <img
                     src={item.src}
-                    alt={`JinAagam HomeStay photo ${idx + 1}`}
+                    alt={describeGalleryImage(item.src)}
                     loading="lazy"
                     decoding="async"
                     onError={(e) => { e.target.src = '/bedroom5.jpeg'; }}
@@ -2973,7 +2990,7 @@ export default function App() {
           </button>
 
           <div className="lightbox-content" onClick={(event) => event.stopPropagation()}>
-            <img src={selectedGalleryImage?.src} alt="Selected gallery preview" onError={(e) => { e.target.src = '/bedroom5.jpeg'; }} />
+            <img src={selectedGalleryImage?.src} alt={describeGalleryImage(selectedGalleryImage?.src)} onError={(e) => { e.target.src = '/bedroom5.jpeg'; }} />
           </div>
 
           <button

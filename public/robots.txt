@@ -1,0 +1,5 @@
+# JinAagam HomeStay, Ujjain
+User-agent: *
+Allow: /
+
+Sitemap: https://jinaagam-homestay.vercel.app/sitemap.xml
