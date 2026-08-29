@@ -7357,6 +7357,43 @@ export const APP_STYLES = `
       .travel-tip-grid { grid-template-columns: 1fr; }
       .travel-guide-card { padding: 20px 18px; }
     }
+    @media (max-width: 900px) {
+      /* Five equal columns and no handset rule at all: on a phone that left
+         each step about 57px wide, clipping "Afternoon" to "AFTER" and setting
+         every title one word per line. */
+      .travel-itinerary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 680px) {
+      .travel-itinerary-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      /* A schedule reads top to bottom. The emoji becomes a leading marker with
+         the time, stop and note stacked beside it — a timeline rather than five
+         centred slivers. */
+      .itinerary-step {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: 13px;
+        align-items: start;
+        text-align: left;
+        padding: 12px 14px;
+      }
+
+      .itinerary-emoji {
+        grid-row: 1 / span 3;
+        align-self: center;
+        margin-bottom: 0;
+        font-size: 25px;
+        line-height: 1;
+      }
+
+      .itinerary-time { margin-bottom: 2px; }
+      .itinerary-copy { margin-top: 2px; }
+    }
+
 
 
 
