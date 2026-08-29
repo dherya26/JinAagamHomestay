@@ -1112,6 +1112,13 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// 15. GUEST ASSISTANT (AI)
+// The same handler Vercel runs as a serverless function, mounted here so the
+// assistant also answers during local development (npm run dev). It needs one
+// provider key (GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY) in .env; with
+// none it replies 503 and the widget hands the guest to the host on WhatsApp.
+app.all('/api/chat', require('./api/chat'));
+
 // Error handling middleware
 app.use((err, req, res, next) => {
   console.error(err.stack);

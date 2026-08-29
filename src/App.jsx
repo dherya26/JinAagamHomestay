@@ -283,6 +283,38 @@ export default function App() {
     }, timeout);
   }
 
+  /* Module scripts are deferred, so on this load the browser may already have
+     restored a scroll offset before main.jsx could switch restoration off (see
+     the note there). Put the guest back on the hero — unless they followed a
+     real #section link, which is the one case that should land elsewhere. */
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+
+    const jump = (y) => {
+      const html = document.documentElement;
+      const behavior = html.style.scrollBehavior;
+      html.style.scrollBehavior = 'auto';
+      window.scrollTo(0, y);
+      html.style.scrollBehavior = behavior;
+    };
+
+    const hash = window.location.hash.slice(1);
+    if (!hash) {
+      jump(0);
+      return undefined;
+    }
+
+    // The section does not exist yet on the browser's own attempt — React has
+    // not rendered — so the jump waits a frame and offsets for the header.
+    const timer = setTimeout(() => {
+      const section = document.getElementById(hash);
+      if (section) jump(section.getBoundingClientRect().top + window.scrollY - 80);
+      else jump(0);
+    }, 120);
+
+    return () => clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     loadData();
   }, []);
@@ -930,28 +962,49 @@ export default function App() {
     if (typeof window === 'undefined') return undefined;
     const carousel = reviewCarouselRef.current;
     if (!carousel || !window.matchMedia('(max-width: 768px)').matches) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    const cards = carousel.querySelectorAll('.review-card');
+    if (cards.length < 2) return undefined;
 
     let index = 0;
-    let paused = false;
-    const cards = carousel.querySelectorAll('.review-card');
-    if (!cards.length) return undefined;
+    let touching = false;
+    let visible = false;
 
+    // Scroll the strip itself, never `scrollIntoView` — that walks up to the
+    // document and drags the whole page down to the reviews every few seconds
+    // while the guest is still reading the hero.
     const tick = () => {
-      if (paused) return;
+      if (touching || !visible || document.hidden) return;
       index = (index + 1) % cards.length;
-      cards[index].scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+      const left =
+        cards[index].getBoundingClientRect().left -
+        carousel.getBoundingClientRect().left +
+        carousel.scrollLeft;
+      carousel.scrollTo({ left, behavior: 'smooth' });
     };
 
     const intervalId = window.setInterval(tick, 5000);
-    const pause = () => { paused = true; };
-    const resume = () => { paused = false; };
+
+    // Only rotate while the strip is actually on screen.
+    const observer = new IntersectionObserver(
+      ([entry]) => { visible = entry.isIntersecting; },
+      { threshold: 0.35 },
+    );
+    observer.observe(carousel);
+
+    const pause = () => { touching = true; };
+    const resume = () => { touching = false; };
     carousel.addEventListener('touchstart', pause, { passive: true });
     carousel.addEventListener('touchend', resume, { passive: true });
+    carousel.addEventListener('touchcancel', resume, { passive: true });
 
     return () => {
       window.clearInterval(intervalId);
+      observer.disconnect();
       carousel.removeEventListener('touchstart', pause);
       carousel.removeEventListener('touchend', resume);
+      carousel.removeEventListener('touchcancel', resume);
     };
   }, [displayedTestimonials.length]);
 
@@ -1646,9 +1699,11 @@ export default function App() {
                 </p>
                 <div className="hero-location-pill">
                   <MapPin size={14} />
-                  <span>Ujjain, Madhya Pradesh</span>
-                  <span className="hero-pill-sep">|</span>
-                  <span>Near Mahakaleshwar Temple</span>
+                  <span className="hero-pill-text">
+                    <span>Ujjain, Madhya Pradesh</span>
+                    <span className="hero-pill-sep">|</span>
+                    <span>Near Mahakaleshwar Temple</span>
+                  </span>
                 </div>
                 <div className="hero-grid-actions">
                   <button className="cta-primary cta hero-cta-primary" onClick={() => scrollToSection('booking')}>
@@ -2232,7 +2287,7 @@ export default function App() {
           <div className="section-inner booking-wrap">
             <p className="section-eyebrow">Reservation</p>
             <h2 className="section-title">Reserve Your Peaceful Escape</h2>
-            <p className="section-sub">Everything on one screen — your details on the right, your stay taking shape on the left.</p>
+            <p className="section-sub">Everything on one screen — share your details and watch your stay take shape.</p>
 
             {(bookingFieldErrors.general || bookingError) && <p className="field-error-message" style={{ marginTop: 0 }}>{bookingFieldErrors.general || bookingError}</p>}
 

@@ -5076,10 +5076,10 @@ export const APP_STYLES = `
     .hero-grid-content {
       position: absolute;
       left: 42px;
-      top: 24%;
+      top: 26%;
       z-index: 2;
       color: #ffffff;
-      width: min(640px, calc(100% - 84px));
+      width: min(600px, calc(100% - 84px));
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -5100,12 +5100,12 @@ export const APP_STYLES = `
       margin: 0;
       color: #ffffff;
       font-family: 'Fraunces', Georgia, serif;
-      font-size: clamp(52px, 6.2vw, 78px);
-      line-height: 0.98;
+      font-size: clamp(38px, 4.1vw, 56px);
+      line-height: 1.04;
       font-weight: 600;
       text-wrap: balance;
       text-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
-      max-width: 760px;
+      max-width: 600px;
     }
 
     .hero-accent {
@@ -5115,8 +5115,8 @@ export const APP_STYLES = `
     .hero-sub,
     .hero-grid-subtitle {
       margin: 0;
-      max-width: 600px;
-      font-size: 18px;
+      max-width: 520px;
+      font-size: 17px;
       line-height: 1.65;
       color: rgba(255, 255, 255, 0.9);
     }
@@ -5135,6 +5135,16 @@ export const APP_STYLES = `
       font-weight: 500;
       max-width: 100%;
       flex-wrap: wrap;
+    }
+
+    /* The three labels are wrapped in one element so a phone can stack them.
+       JSX drops the whitespace between the spans, so the row needs its own gap
+       or the separator ends up glued to both labels. */
+    .hero-pill-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
     }
 
     .hero-pill-sep {
@@ -5284,13 +5294,13 @@ export const APP_STYLES = `
       }
 
       .hero-h1 {
-        font-size: 38px;
-        line-height: 1.06;
+        font-size: 30px;
+        line-height: 1.12;
       }
 
       .hero-sub,
       .hero-grid-subtitle {
-        font-size: 15px;
+        font-size: 14.5px;
       }
 
       .hero-location-pill {
@@ -7142,5 +7152,212 @@ export const APP_STYLES = `
 
       .royal-sheen { display: none; }
     }
+    /* ══ Phone layout ══════════════════════════════════════════════════════
+       Deliberately last in the sheet. The handset rules above accumulated
+       across six breakpoints (560 / 680 / 760 / 768 / 900 / 1024) and had
+       begun to contradict each other — a header that stacked into a slab, a
+       comparison table that dropped its own column labels, a booking form
+       still in two columns at 390px. This block is the final word on how the
+       page lays out on a phone. */
+
+    @media (max-width: 768px) {
+      /* One row, always. Stacking the brand over a full-width button turned
+         the header into a ~295px slab covering the top third of the hero. */
+      .topbar-wrap {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 14px;
+        min-height: 0;
+      }
+
+      .brand-wrap {
+        width: auto;
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: 10px;
+      }
+
+      .brand-copy { min-width: 0; }
+
+      .header-actions {
+        width: auto;
+        flex: 0 0 auto;
+        flex-direction: row;
+        margin-top: 0;
+        justify-content: flex-end;
+      }
+
+      .header-actions .header-action-btn {
+        width: auto;
+        flex: 0 0 auto;
+        min-height: 38px;
+        padding: 0 13px;
+        font-size: 12.5px;
+        white-space: nowrap;
+      }
+
+      .logo-frame { width: 52px; height: 52px; flex: 0 0 auto; }
+      .brand-name { font-size: 15.5px; line-height: 1.2; }
+      .brand-tag { font-size: 9px; letter-spacing: 0.08em; padding: 3px 7px; }
+
+      /* The stacked comparison rows used to lose their column headers
+         entirely, leaving three unlabelled claims per topic that read as
+         contradictions. Carry the heading down onto each cell instead. */
+      .comparison-cell.hotel::before,
+      .comparison-cell.homestay::before,
+      .comparison-cell.benefit::before {
+        display: block;
+        margin-bottom: 4px;
+        font-family: 'Manrope', sans-serif;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        opacity: 0.6;
+      }
+
+      .comparison-cell.hotel::before    { content: 'Hotel stay'; }
+      .comparison-cell.homestay::before { content: 'JinAagam HomeStay'; }
+      .comparison-cell.benefit::before  { content: 'Your benefit'; }
+    }
+
+    @media (max-width: 560px) {
+      .logo-frame { width: 46px; height: 46px; }
+      .brand-name { font-size: 15px; white-space: nowrap; }
+      .brand-tag { display: none; }
+      .header-actions .header-action-btn { padding: 0 11px; font-size: 11.5px; }
+
+      /* ── Hero ────────────────────────────────────────────────────────── */
+
+      /* Every hero block shares one gutter, so the eyebrow, headline, pill and
+         both buttons line up on the same left and right edges. */
+      .hero-grid-content {
+        left: 18px;
+        right: 18px;
+        width: auto;
+        gap: 14px;
+      }
+
+      /* At 0.34em the eyebrow wrapped to two lines and stranded its gold rule
+         out to the right of the first one. */
+      .hero-grid-eyebrow,
+      .hero-tag {
+        font-size: 11px;
+        letter-spacing: 0.1em;
+      }
+
+      .hero-grid-eyebrow::after,
+      .hero-tag::after { display: none; }
+
+      .hero-location-pill {
+        width: 100%;
+        align-items: center;
+        gap: 9px;
+        padding: 10px 14px;
+        font-size: 12.5px;
+        flex-wrap: nowrap;
+      }
+
+      /* Stacked, the two labels align under each other rather than wrapping
+         mid-row and leaving the separator dangling at the end of line one. */
+      .hero-pill-text {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1px;
+        min-width: 0;
+      }
+
+      .hero-pill-sep { display: none; }
+
+      /* A column flex container that is still allowed to wrap puts the second
+         button in a second COLUMN, off the side of the screen. */
+      .hero-grid-actions {
+        width: 100%;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        gap: 10px;
+      }
+
+      /* flex-basis: 100% resolves against the container HEIGHT once the
+         direction is column, which stretched each button to 106px tall. */
+      .hero-grid-actions .cta {
+        width: 100%;
+        flex: 0 0 auto;
+        justify-content: center;
+      }
+
+      /* ── Sections ────────────────────────────────────────────────────── */
+
+      /* Five full-width cards, each with two short words in it, made this
+         section four screens tall for no gain. */
+      .overview-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .overview-stat-card { padding: 18px 14px; gap: 6px; }
+      .overview-stat-card svg { width: 26px; height: 26px; }
+      .overview-stat-card strong { font-size: 20px; }
+      .overview-stat-card span { font-size: 12px; }
+
+      /* Two columns left every field about 120px wide, with labels wrapping
+         and the date input clipping its own picker icon. */
+      .reserve-grid .span-3,
+      .reserve-grid .span-6,
+      .reserve-grid .span-12 { grid-column: span 12; }
+
+      /* A long address has nowhere to break and pushed out of its card. */
+      .contact-channel-value {
+        font-size: 15px;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+
+      /* 20px-tall links sitting 8px apart are a coin toss to tap. */
+      .footer-nav {
+        gap: 2px 18px;
+        row-gap: 4px;
+      }
+
+      .footer-nav a,
+      .footer-links a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        min-width: 44px;
+        padding: 2px 4px;
+      }
+
+      /* Nothing below 11px on a handset. */
+      .travel-badge { font-size: 11px; }
+      .contact-channel-tag { font-size: 11px; }
+      .itinerary-time { font-size: 11px; }
+      .reserve-grid .children-age-note { font-size: 11px; }
+      .reserve-grid .booking-field label .opt { font-size: 11px; }
+      .contact-channel-label,
+      .reserve-aside-eyebrow,
+      .reserve-callout-label,
+      .reserve-form-eyebrow,
+      .contact-visit-eyebrow { font-size: 11px; }
+    }
+    @media (max-width: 900px) {
+      /* This grid had no handset rule at all and stayed three columns down to
+         375px — roughly 97px per card, which clipped every heading to two
+         letters and printed each aarti name on top of its own time. */
+      .travel-guide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 680px) {
+      .travel-guide-grid { grid-template-columns: 1fr; }
+      .travel-tip-grid { grid-template-columns: 1fr; }
+      .travel-guide-card { padding: 20px 18px; }
+    }
+
+
 
   `;

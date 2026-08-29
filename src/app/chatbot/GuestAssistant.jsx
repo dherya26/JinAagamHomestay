@@ -15,6 +15,7 @@ import { ASSISTANT_STYLES } from './assistantStyles';
 const STORE_KEY = 'jinaagam-assistant-thread';
 const NUDGE_KEY = 'jinaagam-assistant-nudged';
 const HISTORY_TURNS = 6;
+const AI_TIMEOUT_MS = 20000;
 
 let seq = 0;
 const nextId = () => `m${Date.now().toString(36)}-${(seq += 1)}`;
@@ -151,14 +152,70 @@ export default function GuestAssistant() {
   useEffect(() => {
     document.body.classList.toggle('jg-open', open);
 
-    // On a phone the panel covers the screen, so stop the page scrolling behind it.
+    // On a phone the panel covers the screen, so the page behind it must not
+    // scroll. iOS Safari ignores `overflow: hidden` on the body, so the body is
+    // pinned instead — and its scroll position restored on close, or the page
+    // reappears jumped to the top.
     const isPhone = window.matchMedia('(max-width: 560px)').matches;
-    if (open && isPhone) document.body.style.overflow = 'hidden';
-    else document.body.style.overflow = '';
+    if (!open || !isPhone) {
+      return () => document.body.classList.remove('jg-open');
+    }
+
+    const scrollY = window.scrollY;
+    const saved = {
+      position: document.body.style.position,
+      top: document.body.style.top,
+      left: document.body.style.left,
+      right: document.body.style.right,
+      width: document.body.style.width,
+      overflow: document.body.style.overflow,
+    };
+
+    Object.assign(document.body.style, {
+      position: 'fixed',
+      top: `-${scrollY}px`,
+      left: '0',
+      right: '0',
+      width: '100%',
+      overflow: 'hidden',
+    });
 
     return () => {
+      Object.assign(document.body.style, saved);
       document.body.classList.remove('jg-open');
-      document.body.style.overflow = '';
+      // `html { scroll-behavior: smooth }` would animate the restore.
+      const html = document.documentElement;
+      const behavior = html.style.scrollBehavior;
+      html.style.scrollBehavior = 'auto';
+      window.scrollTo(0, scrollY);
+      html.style.scrollBehavior = behavior;
+    };
+  }, [open]);
+
+  /* ── The phone keyboard ──────────────────────────────────────────────────
+     `100dvh` does not shrink when the on-screen keyboard opens, so the composer
+     ends up hidden underneath it. visualViewport reports the space actually
+     left over, and the sheet is sized and positioned from that. */
+
+  useEffect(() => {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (!open || !vv) return undefined;
+
+    const root = document.documentElement;
+    const apply = () => {
+      root.style.setProperty('--jg-vvh', `${Math.round(vv.height)}px`);
+      root.style.setProperty('--jg-vvtop', `${Math.round(vv.offsetTop)}px`);
+    };
+
+    apply();
+    vv.addEventListener('resize', apply);
+    vv.addEventListener('scroll', apply);
+
+    return () => {
+      vv.removeEventListener('resize', apply);
+      vv.removeEventListener('scroll', apply);
+      root.style.removeProperty('--jg-vvh');
+      root.style.removeProperty('--jg-vvtop');
     };
   }, [open]);
 
@@ -202,11 +259,22 @@ export default function GuestAssistant() {
 
   const askAI = useCallback(
     async (question, history, replyLang) => {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: question, lang: replyLang, history }),
-      });
+      // Without a deadline a hung request leaves "JinAagam is typing…" on the
+      // screen for the rest of the visit, and the composer stays locked.
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
+
+      let response;
+      try {
+        response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: question, lang: replyLang, history }),
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timer);
+      }
 
       if (!response.ok) {
         const error = new Error(`assistant endpoint returned ${response.status}`);
@@ -216,7 +284,15 @@ export default function GuestAssistant() {
         throw error;
       }
 
-      const data = await response.json();
+      // A dev server with no `/api` route answers 200 with index.html. That is
+      // not a hiccup — there is no assistant here, so stop asking.
+      if (!(response.headers.get('content-type') || '').includes('application/json')) {
+        const error = new Error('assistant endpoint did not return JSON');
+        error.permanent = true;
+        throw error;
+      }
+
+      const data = await response.json().catch(() => null);
       if (!data || !data.reply) throw new Error('assistant endpoint returned no reply');
       return String(data.reply).trim();
     },
@@ -234,6 +310,9 @@ export default function GuestAssistant() {
       const replyLang = fromChip ? lang : detectLanguage(text, lang);
       setLang(replyLang);
       setDraft('');
+      // The textarea grows with its content; clearing the value does not shrink
+      // the inline height back, so the composer would stay tall after sending.
+      if (inputRef.current) inputRef.current.style.height = 'auto';
 
       const history = messages
         .slice(-HISTORY_TURNS)

@@ -865,17 +865,28 @@ export const ASSISTANT_STYLES = `
   /* ── Mobile: a full-height sheet ──────────────────────────────────────── */
 
   @media (max-width: 560px) {
+    /* The sheet is pinned to the *visual* viewport, not the layout viewport:
+       --jg-vvh / --jg-vvtop are written by the widget from visualViewport, so
+       when the keyboard opens the sheet shrinks above it instead of sliding
+       the composer out of reach. The dvh values are the no-JS fallback. */
     .jg-panel {
+      left: 0;
       right: 0;
-      bottom: 0;
-      width: 100vw;
-      height: 100dvh;
-      max-height: 100dvh;
+      top: var(--jg-vvtop, 0px);
+      bottom: auto;
+      width: 100%;
+      height: var(--jg-vvh, 100dvh);
+      max-height: var(--jg-vvh, 100dvh);
       border-radius: 22px 22px 0 0;
       border-left: 0;
       border-right: 0;
       border-bottom: 0;
+      transform-origin: bottom center;
     }
+
+    /* Below 16px, iOS Safari zooms the whole page in on focus — and the guest
+       is left pinch-zoomed out of the layout after the keyboard closes. */
+    .jg-input { font-size: 16px; }
 
     .jg-medallion { width: 56px; height: 56px; }
     .jg-medallion img { width: 36px; height: 36px; }
