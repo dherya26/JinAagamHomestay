@@ -86,28 +86,19 @@ export default function GuestAssistant() {
   // assistant simply stops asking and stays fully local for the rest of the visit.
   const aiOffRef = useRef(false);
 
-  /* ── Session memory: the thread survives a page navigation ───────────── */
+  /* ── The thread lasts exactly as long as the page ─────────────────────
+     Nothing is written down. A refresh should open a clean conversation
+     rather than resume a stale one — the guest may well be a different
+     person on a shared phone. Any thread saved by an earlier version of the
+     widget is cleared on the way in. */
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null');
-      if (saved && Array.isArray(saved.messages)) {
-        setMessages(saved.messages);
-        setLang(saved.lang || 'en');
-      }
+      sessionStorage.removeItem(STORE_KEY);
     } catch {
-      /* a corrupt thread is not worth a broken widget */
+      /* private mode — there was nothing stored to begin with */
     }
   }, []);
-
-  useEffect(() => {
-    if (!messages.length) return;
-    try {
-      sessionStorage.setItem(STORE_KEY, JSON.stringify({ messages: messages.slice(-40), lang }));
-    } catch {
-      /* private mode — the thread simply won't persist */
-    }
-  }, [messages, lang]);
 
   /* ── The gentle first-visit invitation ───────────────────────────────── */
 
